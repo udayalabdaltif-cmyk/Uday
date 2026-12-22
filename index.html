@@ -2,22 +2,26 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>نجاة الزومبي 3D — Uday Edition</title>
   <style>
     * {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
       -webkit-touch-callout: none;
+      -webkit-user-select: none;
       user-select: none;
-      touch-action: manipulation;
+      touch-action: none !important;
+      overscroll-behavior: none !important;
     }
     html, body {
       margin: 0; padding: 0; width: 100%; height: 100%;
-      overflow: hidden; background: #14171c; font-family: system-ui, -apple-system, sans-serif;
-      touch-action: none;
+      overflow: hidden; position: fixed; inset: 0;
+      background: #14171c; font-family: system-ui, -apple-system, sans-serif;
+      touch-action: none !important;
+      overscroll-behavior: none !important;
     }
-    #game-canvas { width: 100%; height: 100%; display: block; touch-action: none; }
+    #game-canvas { width: 100%; height: 100%; display: block; touch-action: none !important; }
 
     #hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
     .top-bar {
@@ -75,7 +79,7 @@
       position: fixed; left: 18px; bottom: 18px; width: 130px; height: 130px;
       border-radius: 50%; background: rgba(255,255,255,0.12);
       border: 2px solid rgba(255,255,255,0.28); pointer-events: auto; z-index: 15;
-      touch-action: none;
+      touch-action: none !important;
     }
     #joy-knob {
       position: absolute; left: 50%; top: 50%; width: 54px; height: 54px;
@@ -92,7 +96,7 @@
     .btn {
       border: none; border-radius: 16px; color: #fff; font-weight: 900;
       cursor: pointer; box-shadow: 0 6px 18px rgba(0,0,0,0.45);
-      touch-action: none;
+      touch-action: none !important;
     }
     .btn:active { transform: scale(0.94); }
     .row-btns { display: flex; gap: 8px; }
@@ -110,7 +114,7 @@
     .card {
       width: 100%; max-width: 420px; background: #161c24; color: #fff;
       border: 1px solid rgba(255,255,255,0.16); border-radius: 20px; padding: 18px;
-      max-height: 88vh; overflow-y: auto;
+      max-height: 88vh; overflow-y: auto; touch-action: pan-y !important;
     }
     .card h3 { margin: 0 0 12px; font-size: 18px; }
     .item {
@@ -186,6 +190,20 @@
 
   <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
   <script>
+    // --- Lock Pinch/Double-Tap Zoom & Context Menu ---
+    document.addEventListener('gesturestart', e => e.preventDefault(), { passive: false });
+    document.addEventListener('gesturechange', e => e.preventDefault(), { passive: false });
+    document.addEventListener('gestureend', e => e.preventDefault(), { passive: false });
+    document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
+    document.addEventListener('contextmenu', e => e.preventDefault());
+
+    let lastTouchEnd = 0;
+    document.addEventListener('touchend', e => {
+      const now = Date.now();
+      if (now - lastTouchEnd <= 320) e.preventDefault();
+      lastTouchEnd = now;
+    }, { passive: false });
+
     // --- 5 Weapons ---
     const WEAPONS = [
       { id: 'pistol', name: 'مسدس', price: 0, dmg: 32, range: 70, cooldown: 210, spread: 0.01, pellets: 1, splash: 0, color: 0xffe082 },
@@ -263,7 +281,10 @@
       const ctx = c.getContext('2d');
       ctx.fillStyle = '#c8ab82'; ctx.fillRect(0, 0, 128, 256);
       ctx.fillStyle = '#24201d';
-      ctx.beginPath(); ctx.arc(64, 72, 46, Math.PI, 0); ctx.lineTo(110, 240); ctx.lineTo(18, 240); ctx.closePath(); ctx.fill();
+      ctx.beginPath();
+      ctx.arc(64, 72, 46, Math.PI, 0);
+      ctx.lineTo(110, 240); ctx.lineTo(18, 240);
+      ctx.closePath(); ctx.fill();
       ctx.strokeStyle = '#e7d5b8'; ctx.lineWidth = 3;
       for (let y = 40; y < 236; y += 18) { ctx.beginPath(); ctx.moveTo(22, y); ctx.lineTo(106, y); ctx.stroke(); }
       for (let x = 28; x < 104; x += 18) { ctx.beginPath(); ctx.moveTo(x, 42); ctx.lineTo(x, 236); ctx.stroke(); }
@@ -289,7 +310,6 @@
     const MOSQUE_ROT_Y = 0.36;
 
     function getTerrainHeight(x, z) {
-      // Flatten around mosque & spawn so buildings sit cleanly
       const dMosque = Math.hypot(x - MOSQUE_POS.x, z - MOSQUE_POS.z);
       const flatMask = Math.min(1, Math.max(0, (dMosque - 18) / 14));
       const h1 = Math.sin(x * 0.065) * Math.cos(z * 0.065) * 3.1;
@@ -334,7 +354,6 @@
 
     function renderShop() {
       const list = document.getElementById('shop-list'); list.innerHTML = '';
-      // Grenade item
       const gRow = document.createElement('div'); gRow.className = 'item';
       gRow.innerHTML = `<div><strong>💣 قنبلة يدوية</strong><div style="font-size:12px;opacity:.78">10 عملات • انفجار واسع (معك ${grenades})</div></div>`;
       const gb = document.createElement('button'); gb.textContent = 'شراء';
@@ -355,13 +374,7 @@
         row.appendChild(b); list.appendChild(row);
       });
     }
-    document.getElementById('shop-btn').onclick = () => { renderShop(); shopModal.classList.add('open'); };
     document.getElementById('close-shop').onclick = () => shopModal.classList.remove('open');
-    document.getElementById('weapon-btn').onclick = () => {
-      if (unlocked.length < 2) { toast('اشترِ أسلحة من المتجر'); return; }
-      weaponId = unlocked[(unlocked.indexOf(weaponId) + 1) % unlocked.length];
-      updateHUD(); toast('السلاح: ' + getWeapon().name);
-    };
 
     // --- Three.js Setup ---
     const canvas = document.getElementById('game-canvas');
@@ -390,7 +403,6 @@
     sun.shadow.camera.left = -sc; sun.shadow.camera.right = sc; sun.shadow.camera.top = sc; sun.shadow.camera.bottom = -sc;
     scene.add(sun);
 
-    // Terrain Mesh
     const terrainGeo = new THREE.PlaneGeometry(240, 240, 96, 96);
     terrainGeo.rotateX(-Math.PI / 2);
     const posAttr = terrainGeo.attributes.position;
@@ -499,7 +511,6 @@
     function startStage(s) {
       stage = s;
       const th = STAGE_THEMES[s - 1];
-      // Balanced lower counts
       pendingSpawns = s === MAX_STAGE ? 6 : (4 + s * 2);
       spawnTimer = 0.4;
       hp = Math.min(100, hp + 15);
@@ -541,9 +552,9 @@
       scene.add(g);
       zombies.push({
         mesh: g, hitBox,
-        hp: 65 + (stage - 1) * 34, // Strong & competitive
+        hp: 65 + (stage - 1) * 34,
         speed: 2.9 + (stage - 1) * 0.46,
-        dmg: 5.5 + (stage - 1) * 1.4, // Lower damage per hit
+        dmg: 5.5 + (stage - 1) * 1.4,
         atkCd: 0
       });
     }
@@ -570,7 +581,6 @@
           age: 0, maxAge: 0.65
         });
       }
-      // Blood stain on terrain
       const decal = new THREE.Mesh(new THREE.CircleGeometry(0.75 + Math.random() * 0.5, 8), new THREE.MeshBasicMaterial({ color: 0x6b0000, transparent: true, opacity: 0.72 }));
       decal.rotation.x = -Math.PI / 2;
       decal.position.set(pos.x, getTerrainHeight(pos.x, pos.z) + 0.06, pos.z);
@@ -590,13 +600,13 @@
       explosions.push({ mesh: m, age: 0, maxAge: 0.38, maxScale: radius * 0.85 });
     }
 
-    // --- Controls (No zoom on shoot) ---
+    // --- Controls (Isolated Touch, Zero Zoom) ---
     const joyZone = document.getElementById('joy-zone'), joyKnob = document.getElementById('joy-knob');
     let joyId = null, joyVec = { x: 0, y: 0 };
-    joyZone.addEventListener('touchstart', e => { unlockAudio(); const t = e.changedTouches[0]; joyId = t.identifier; setJoy(t); }, { passive: true });
-    joyZone.addEventListener('touchmove', e => { for (const t of e.changedTouches) if (t.identifier === joyId) setJoy(t); }, { passive: true });
+    joyZone.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); unlockAudio(); const t = e.changedTouches[0]; joyId = t.identifier; setJoy(t); }, { passive: false });
+    joyZone.addEventListener('touchmove', e => { e.preventDefault(); e.stopPropagation(); for (const t of e.changedTouches) if (t.identifier === joyId) setJoy(t); }, { passive: false });
     const endJoy = e => { for (const t of e.changedTouches) if (t.identifier === joyId) { joyId = null; joyVec = { x: 0, y: 0 }; joyKnob.style.transform = 'translate(0,0)'; } };
-    joyZone.addEventListener('touchend', endJoy); joyZone.addEventListener('touchcancel', endJoy);
+    joyZone.addEventListener('touchend', endJoy, { passive: false }); joyZone.addEventListener('touchcancel', endJoy, { passive: false });
     function setJoy(t) {
       const r = joyZone.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, maxR = r.width * 0.38;
       let dx = t.clientX - cx, dy = t.clientY - cy, len = Math.hypot(dx, dy);
@@ -607,28 +617,25 @@
 
     let panId = null, lastX = 0, lastY = 0, mouseDown = false;
     canvas.addEventListener('touchstart', e => {
-      unlockAudio();
+      e.preventDefault(); unlockAudio();
       if (shopModal.classList.contains('open') || gameOver || victory) return;
       for (const t of e.changedTouches) if (t.identifier !== joyId && panId === null) { panId = t.identifier; lastX = t.clientX; lastY = t.clientY; }
-    }, { passive: true });
+    }, { passive: false });
     canvas.addEventListener('touchmove', e => {
+      e.preventDefault();
       for (const t of e.changedTouches) if (t.identifier === panId) {
         yaw -= (t.clientX - lastX) * 0.0056;
         pitch = Math.max(-0.62, Math.min(0.62, pitch - (t.clientY - lastY) * 0.0046));
         lastX = t.clientX; lastY = t.clientY;
       }
-    }, { passive: true });
+    }, { passive: false });
     const endPan = e => { for (const t of e.changedTouches) if (t.identifier === panId) panId = null; };
-    canvas.addEventListener('touchend', endPan); canvas.addEventListener('touchcancel', endPan);
+    canvas.addEventListener('touchend', endPan, { passive: false }); canvas.addEventListener('touchcancel', endPan, { passive: false });
     canvas.addEventListener('mousedown', e => { unlockAudio(); mouseDown = true; lastX = e.clientX; lastY = e.clientY; });
     window.addEventListener('mouseup', () => mouseDown = false);
     window.addEventListener('mousemove', e => { if (!mouseDown) return; yaw -= (e.clientX - lastX) * 0.005; pitch = Math.max(-0.62, Math.min(0.62, pitch - (e.clientY - lastY) * 0.004)); lastX = e.clientX; lastY = e.clientY; });
 
-    function jump() {
-      if (isGrounded && !gameOver && !victory) { velY = 10.5; isGrounded = false; }
-    }
-    document.getElementById('jump-btn').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); jump(); });
-
+    function jump() { if (isGrounded && !gameOver && !victory) { velY = 10.5; isGrounded = false; } }
     function throwGrenade() {
       if (grenades <= 0 || gameOver || victory) { toast('ما معك قنابل — اشترِ من المتجر'); return; }
       grenades -= 1; updateHUD();
@@ -638,7 +645,26 @@
       scene.add(mesh);
       thrownNades.push({ mesh, vel: dir.multiplyScalar(22), fuse: 1.4 });
     }
-    document.getElementById('nade-btn').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); throwGrenade(); });
+
+    function bindActionButton(id, fn) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); unlockAudio(); fn(); }, { passive: false });
+      el.addEventListener('pointerdown', e => {
+        if (e.pointerType === 'touch') return;
+        e.preventDefault(); e.stopPropagation(); unlockAudio(); fn();
+      });
+    }
+
+    bindActionButton('jump-btn', jump);
+    bindActionButton('nade-btn', throwGrenade);
+    bindActionButton('shop-btn', () => { renderShop(); shopModal.classList.add('open'); });
+    bindActionButton('weapon-btn', () => {
+      if (unlocked.length < 2) { toast('اشترِ أسلحة من المتجر'); return; }
+      weaponId = unlocked[(unlocked.indexOf(weaponId) + 1) % unlocked.length];
+      updateHUD(); toast('السلاح: ' + getWeapon().name);
+    });
+    bindActionButton('shoot-btn', shoot);
 
     const keys = {};
     window.addEventListener('keydown', e => {
@@ -684,7 +710,7 @@
         scene.remove(z.mesh);
         const idx = zombies.indexOf(z);
         if (idx !== -1) zombies.splice(idx, 1);
-        coins += 2; // 2 coins per zombie
+        coins += 2;
         updateHUD();
       }
     }
@@ -722,9 +748,6 @@
       if (w.splash > 0 && explosionPt) applyExplosionDamage(explosionPt, w.splash, w.dmg);
     }
 
-    const shootBtn = document.getElementById('shoot-btn');
-    shootBtn.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); unlockAudio(); shoot(); });
-
     // --- Main Loop ---
     let prev = performance.now();
     function loop(now) {
@@ -755,7 +778,6 @@
         camera.position.copy(playerPos);
         camera.rotation.order = 'YXZ'; camera.rotation.y = yaw; camera.rotation.x = pitch;
 
-        // Spawning
         if (pendingSpawns > 0) {
           spawnTimer -= dt;
           if (spawnTimer <= 0 && zombies.length < 10 + stage) {
@@ -765,7 +787,6 @@
           }
         }
 
-        // Zombies AI
         for (let i = 0; i < zombies.length; i++) {
           const z = zombies[i];
           const toP = new THREE.Vector3().subVectors(playerPos, z.mesh.position); toP.y = 0;
@@ -787,7 +808,6 @@
           z.mesh.position.y = getTerrainHeight(z.mesh.position.x, z.mesh.position.z);
         }
 
-        // Boss AI
         if (boss) {
           const toP = new THREE.Vector3().subVectors(playerPos, boss.mesh.position); toP.y = 0;
           const dist = toP.length();
@@ -815,7 +835,6 @@
           endModal.classList.add('open');
         }
 
-        // Stage clear
         if (pendingSpawns === 0 && zombies.length === 0 && !boss && !gameOver) {
           if (stage < MAX_STAGE) startStage(stage + 1);
           else {
@@ -827,7 +846,6 @@
         }
       }
 
-      // Thrown Grenades
       for (let i = thrownNades.length - 1; i >= 0; i--) {
         const n = thrownNades[i];
         n.vel.y -= 22 * dt;
@@ -841,7 +859,6 @@
         }
       }
 
-      // Blood drops & decals
       for (let i = bloodDrops.length - 1; i >= 0; i--) {
         const b = bloodDrops[i]; b.age += dt; b.vel.y -= 20 * dt;
         b.mesh.position.addScaledVector(b.vel, dt);
@@ -852,7 +869,6 @@
         if (d.age >= d.maxAge) { scene.remove(d.mesh); d.mesh.geometry.dispose(); bloodDecals.splice(i, 1); }
       }
 
-      // Tracers & Explosions
       for (let i = tracers.length - 1; i >= 0; i--) {
         const tr = tracers[i]; tr.age += dt;
         if (tr.age >= tr.maxAge) { scene.remove(tr.line); tr.line.geometry.dispose(); tracers.splice(i, 1); }
