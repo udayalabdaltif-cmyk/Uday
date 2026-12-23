@@ -6,7 +6,7 @@
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>نجاة الزومبي 3D — Uday Edition v4</title>
+  <title>نجاة الزومبي 3D — Uday Edition v4.2</title>
   <style>
     * {
       box-sizing: border-box;
@@ -176,6 +176,7 @@
       <div class="pill">💣 <span id="nade-val">1</span></div>
       <div class="pill">🪙 <span id="coins-val" class="coins">0</span></div>
       <div class="pill">🔫 <span id="weapon-val">مسدس</span></div>
+      <div class="pill">👥 <span id="players-val">—</span></div>
       <button id="pause-btn">⏸ إيقاف</button>
     </div>
     <div id="crosshair"></div>
@@ -241,7 +242,6 @@
     import * as THREE from 'three';
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-    // --- Lock Pinch/Double-Tap Zoom & Context Menu ---
     document.addEventListener('gesturestart', e => e.preventDefault(), { passive: false });
     document.addEventListener('gesturechange', e => e.preventDefault(), { passive: false });
     document.addEventListener('gestureend', e => e.preventDefault(), { passive: false });
@@ -255,7 +255,6 @@
       lastTouchEnd = now;
     }, { passive: false });
 
-    // --- 5 Weapons (Shotgun included & boosted) ---
     const WEAPONS = [
       { id: 'pistol', name: 'مسدس', price: 0, dmg: 34, range: 74, cooldown: 205, spread: 0.01, pellets: 1, splash: 0, color: 0xffe082 },
       { id: 'shotgun', name: 'شوزن', price: 12, dmg: 32, range: 36, cooldown: 660, spread: 0.11, pellets: 7, splash: 0, color: 0xffb74d },
@@ -281,7 +280,7 @@
     const ARENA_R = 72;
     const REVIVE_COST = 25;
 
-    let world = 1; // 1 = Flat Village, 2 = Night Twin Abandoned Villages
+    let world = 1;
     let stage = 1, hp = 100, coins = 0, grenades = 1;
     let unlocked = ['pistol'], weaponId = 'pistol';
     let gameOver = false, victory = false, isPaused = false;
@@ -294,7 +293,6 @@
       externalZombieTemplate = gltf.scene;
     }, undefined, () => {});
 
-    // --- Natural Zombie Audio Engine (No Speech) ---
     let audioCtx = null, noiseBuffer = null;
     function unlockAudio() {
       try {
@@ -360,43 +358,31 @@
         unlockAudio();
         if (!audioCtx || !noiseBuffer) return;
         const t = audioCtx.currentTime;
-        const isBoss = type === 'boss';
-        const isRunner = type === 'runner';
-        const isBrute = type === 'brute';
-
+        const isBoss = type === 'boss', isRunner = type === 'runner', isBrute = type === 'brute';
         const dur = isBoss ? 1.05 : (isBrute ? 0.75 : (isRunner ? 0.38 : 0.55));
         const baseFreq = isBoss ? 120 : (isBrute ? 145 : (isRunner ? 380 : 230));
         const endFreq = isBoss ? 46 : (isBrute ? 58 : (isRunner ? 190 : 95));
-
         const src = audioCtx.createBufferSource(); src.buffer = noiseBuffer;
         const filter = audioCtx.createBiquadFilter(); filter.type = 'bandpass';
         filter.Q.value = isBoss ? 5.2 : 3.6;
         filter.frequency.setValueAtTime(baseFreq, t);
         filter.frequency.exponentialRampToValueAtTime(endFreq, t + dur);
-
-        const throat = audioCtx.createOscillator();
-        throat.type = 'sawtooth';
+        const throat = audioCtx.createOscillator(); throat.type = 'sawtooth';
         throat.frequency.setValueAtTime(baseFreq * 0.62, t);
         throat.frequency.exponentialRampToValueAtTime(endFreq * 0.7, t + dur);
         const throatGain = audioCtx.createGain();
         throatGain.gain.setValueAtTime(isBoss ? 0.14 : 0.06, t);
         throatGain.gain.exponentialRampToValueAtTime(0.001, t + dur);
-
-        const rasp = audioCtx.createOscillator();
-        rasp.type = 'sine';
+        const rasp = audioCtx.createOscillator(); rasp.type = 'sine';
         rasp.frequency.setValueAtTime(isRunner ? 28 : 15, t);
         const raspGain = audioCtx.createGain(); raspGain.gain.value = 65;
         rasp.connect(raspGain); raspGain.connect(filter.frequency);
-
         const gain = audioCtx.createGain();
         gain.gain.setValueAtTime(0.001, t);
         gain.gain.linearRampToValueAtTime(isBoss ? 0.46 : (isBrute ? 0.32 : 0.24), t + 0.08);
         gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
-
-        src.connect(filter); filter.connect(gain);
-        throat.connect(throatGain); throatGain.connect(gain);
+        src.connect(filter); filter.connect(gain); throat.connect(throatGain); throatGain.connect(gain);
         gain.connect(audioCtx.destination);
-
         rasp.start(t); throat.start(t); src.start(t);
         rasp.stop(t + dur + 0.04); throat.stop(t + dur + 0.04); src.stop(t + dur + 0.04);
       } catch (_) {}
@@ -458,8 +444,8 @@
     const worldPill = document.getElementById('world-pill'), worldVal = document.getElementById('world-val');
     const stageVal = document.getElementById('stage-val'), remVal = document.getElementById('rem-val');
     const nadeVal = document.getElementById('nade-val'), coinsVal = document.getElementById('coins-val');
-    const weaponVal = document.getElementById('weapon-val'), toastEl = document.getElementById('toast');
-    const climbHint = document.getElementById('climb-hint'), flashOverlay = document.getElementById('flash-overlay');
+    const weaponVal = document.getElementById('weapon-val'), playersVal = document.getElementById('players-val');
+    const toastEl = document.getElementById('toast'), climbHint = document.getElementById('climb-hint'), flashOverlay = document.getElementById('flash-overlay');
     const bossHud = document.getElementById('boss-hud'), bossTitle = document.getElementById('boss-title');
     const bossFill = document.getElementById('boss-fill'), bossHpText = document.getElementById('boss-hp-text');
     const shopModal = document.getElementById('shop-modal'), endModal = document.getElementById('end-modal'), pauseModal = document.getElementById('pause-modal');
@@ -490,6 +476,27 @@
         const pct = Math.max(0, Math.round((boss.hp / boss.maxHp) * 100));
         bossFill.style.width = pct + '%'; bossHpText.textContent = pct + '%';
       } else bossHud.classList.remove('show');
+    }
+
+    async function updatePlayerCounter() {
+      if (!playersVal) return;
+      const key = 'uday_zombie_v4';
+      const sessionFlag = 'uday_zombie_counted_session';
+      const endpoint = sessionStorage.getItem(sessionFlag) ? 'get' : 'hit';
+      try {
+        const res = await fetch(`https://countapi.mileshilliard.com/api/v1/${endpoint}/${key}`, { cache: 'no-store' });
+        if (!res.ok) throw new Error('bad status');
+        const data = await res.json();
+        const total = Number(data.value ?? 0);
+        sessionStorage.setItem(sessionFlag, '1');
+        localStorage.setItem('uday_zombie_local_plays', String(total));
+        playersVal.textContent = total.toLocaleString('ar-SA');
+      } catch (_) {
+        const localCount = Number(localStorage.getItem('uday_zombie_local_plays') || 0) + (sessionStorage.getItem(sessionFlag) ? 0 : 1);
+        sessionStorage.setItem(sessionFlag, '1');
+        localStorage.setItem('uday_zombie_local_plays', String(localCount));
+        playersVal.textContent = `${localCount} (محلي)`;
+      }
     }
 
     function renderShop() {
@@ -650,7 +657,6 @@
         addOBBBox(16, -6, 8, 2.2, 1.4, 0.4, coverMat, true, false);
         addOBBBox(-14, 14, 7, 2.2, 1.4, -0.2, coverMat, true, false);
       } else {
-        // World 2: Dark Night Twin Abandoned Villages (large, organized houses)
         skyMat.map = makeSkyTexture('#050811', '#141b2d', '#2b193d');
         scene.fog = new THREE.FogExp2(0x121624, 0.0072);
         hemiLight.color.setHex(0x6b7db3); hemiLight.intensity = 0.72;
@@ -660,26 +666,22 @@
         const v2Mat = new THREE.MeshStandardMaterial({ map: makeTileTexture('#4a5459', '#23292c', 4, 2), roughness: 0.9 });
         const coverMat = new THREE.MeshStandardMaterial({ map: makeTileTexture('#363b3e', '#1e2224', 2, 1), roughness: 0.92 });
 
-        // Abandoned Village A (West - large organized layout)
         addOBBBox(-36, -28, 16, 7.2, 13, 0, v1Mat, true, true);
         addOBBBox(-36, -6, 15, 6.6, 12, 0, v1Mat, true, true);
         addOBBBox(-36, 16, 15, 6.8, 12, 0, v1Mat, true, true);
         addOBBBox(-18, -28, 14, 6.4, 11, 0, v1Mat, true, true);
 
-        // Abandoned Village B (East - large organized layout)
         addOBBBox(36, -28, 16, 7.2, 13, 0, v2Mat, true, true);
         addOBBBox(36, -6, 15, 6.6, 12, 0, v2Mat, true, true);
         addOBBBox(36, 16, 15, 6.8, 12, 0, v2Mat, true, true);
         addOBBBox(18, 28, 14, 6.4, 11, 0, v2Mat, true, true);
 
-        // Street barricades
         addOBBBox(0, -10, 9, 2.4, 1.8, 0, coverMat, true, false);
         addOBBBox(0, 14, 9, 2.4, 1.8, 0, coverMat, true, false);
       }
       groundMat.needsUpdate = true;
     }
 
-    // Luxury Black Portal to World 2
     function createBlackPortal(x, z) {
       if (portalGroup) worldGroup.remove(portalGroup);
       portalGroup = new THREE.Group(); portalGroup.position.set(x, 3.8, z);
@@ -752,7 +754,6 @@
       }
     }
 
-    // --- Zombies & World 2 Archetypes (Runner vs Brute vs Boss) ---
     const zombies = [];
     let boss = null;
     const tracers = [], bloodDrops = [], bloodDecals = [], explosions = [], thrownNades = [], dustParticles = [];
@@ -772,14 +773,10 @@
 
     function createZombieMesh(th, archetype = 'normal') {
       const g = new THREE.Group();
-      const isBoss = archetype === 'boss';
-      const isRunner = archetype === 'runner';
-      const isBrute = archetype === 'brute';
-
+      const isBoss = archetype === 'boss', isRunner = archetype === 'runner', isBrute = archetype === 'brute';
       const skinColor = isBoss ? 0x263238 : (isRunner ? 0x7c8a6c : (isBrute ? 0x4e342e : th.skin));
       const clothColor = isBoss ? 0x1a0b24 : (isRunner ? 0x263238 : (isBrute ? 0x1c1917 : th.cloth));
       const eyeColor = isBoss ? 0xe040fb : (isRunner ? 0x00e5ff : (isBrute ? 0xff3d00 : th.eye));
-
       const skinMat = new THREE.MeshStandardMaterial({ color: skinColor, roughness: isBoss ? 0.35 : 0.72, metalness: isBoss ? 0.6 : 0.08 });
       const clothMat = new THREE.MeshStandardMaterial({ color: clothColor, roughness: 0.86 });
       const eyeMat = new THREE.MeshBasicMaterial({ color: eyeColor });
@@ -792,20 +789,15 @@
         const legGeo = new THREE.CapsuleGeometry(isRunner ? 0.14 : 0.2, 0.56, 6, 10);
         const legL = new THREE.Mesh(legGeo, clothMat); legL.position.set(-0.24, 0.46, 0); legL.castShadow = true;
         const legR = legL.clone(); legR.position.x = 0.24;
-
         const pelvis = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 10), clothMat); pelvis.scale.set(1.15, 0.65, 0.85); pelvis.position.y = 0.96;
         const torso = new THREE.Mesh(new THREE.CapsuleGeometry(isRunner ? 0.33 : 0.48, 0.8, 8, 12), clothMat); torso.position.y = 1.56; torso.castShadow = true;
-
         const shoulderL = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 10), skinMat); shoulderL.position.set(-0.62, 1.98, 0.04);
         const shoulderR = shoulderL.clone(); shoulderR.position.x = 0.62;
-
         const armGeo = new THREE.CapsuleGeometry(0.14, 0.64, 6, 10);
         const armL = new THREE.Mesh(armGeo, skinMat); armL.position.set(-0.74, 1.84, 0.36); armL.rotation.x = -Math.PI / 2.5; armL.castShadow = true;
         const armR = armL.clone(); armR.position.x = 0.74;
-
         const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.21, 0.28, 10), skinMat); neck.position.y = 2.18;
         const head = new THREE.Mesh(new THREE.SphereGeometry(0.39, 14, 12), skinMat); head.scale.set(0.92, 1.12, 1.04); head.position.y = 2.56; head.castShadow = true;
-
         const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.065, 8, 8), eyeMat); eyeL.position.set(-0.14, 2.6, 0.35);
         const eyeR = eyeL.clone(); eyeR.position.x = 0.14;
         g.add(legL, legR, pelvis, torso, shoulderL, shoulderR, armL, armR, neck, head, eyeL, eyeR);
@@ -816,13 +808,9 @@
           const crown = new THREE.Mesh(new THREE.ConeGeometry(0.6, 1.2, 7), new THREE.MeshStandardMaterial({ color: 0xffab00, emissive: 0xff6d00, emissiveIntensity: 1.0 }));
           crown.position.y = 3.45; g.add(armorRing, crown);
           g.scale.setScalar(world === 2 ? 3.1 : 2.65);
-        } else if (isRunner) {
-          g.scale.set(0.84, 1.06, 0.84);
-        } else if (isBrute) {
-          g.scale.set(1.52, 1.18, 1.42);
-        } else {
-          g.scale.setScalar(th.scale);
-        }
+        } else if (isRunner) g.scale.set(0.84, 1.06, 0.84);
+        else if (isBrute) g.scale.set(1.52, 1.18, 1.42);
+        else g.scale.setScalar(th.scale);
       }
 
       const hitBox = new THREE.Mesh(new THREE.BoxGeometry(1.7, 3.1, 1.5), new THREE.MeshBasicMaterial({ visible: false }));
@@ -834,25 +822,12 @@
       const th = STAGE_THEMES[stage - 1];
       const { g, hitBox } = createZombieMesh(th, archetype);
       g.position.set(x, 0, z); resolveCollisions(g.position, 1.1); scene.add(g);
-
-      let hpVal0 = 75 + (stage - 1) * 38;
-      let speed = 3.1 + (stage - 1) * 0.45;
-      let dmg = 7 + (stage - 1) * 1.5;
-
+      let hpVal0 = 75 + (stage - 1) * 38, speed = 3.1 + (stage - 1) * 0.45, dmg = 7 + (stage - 1) * 1.5;
       if (world === 2) {
-        if (archetype === 'runner') {
-          hpVal0 = 95 + stage * 16;
-          speed = 8.4 + stage * 0.25; // Fast & thin
-          dmg = 4.5; // Weaker damage than normal
-        } else if (archetype === 'brute') {
-          hpVal0 = 360 + stage * 45;
-          speed = 2.05; // Slow & strong
-          dmg = 24; // High damage
-        } else {
-          hpVal0 *= 1.45; speed *= 1.18; dmg *= 1.3;
-        }
+        if (archetype === 'runner') { hpVal0 = 95 + stage * 16; speed = 8.4 + stage * 0.25; dmg = 4.5; }
+        else if (archetype === 'brute') { hpVal0 = 360 + stage * 45; speed = 2.05; dmg = 24; }
+        else { hpVal0 *= 1.45; speed *= 1.18; dmg *= 1.3; }
       }
-
       zombies.push({ mesh: g, hitBox, archetype, hp: hpVal0, speed, dmg, atkCd: 0 });
     }
 
@@ -864,9 +839,7 @@
         if (r < 0.36) spawnZombieAt(x, z, 'runner');
         else if (r < 0.72) spawnZombieAt(x, z, 'brute');
         else spawnZombieAt(x, z, 'normal');
-      } else {
-        spawnZombieAt(x, z, 'normal');
-      }
+      } else spawnZombieAt(x, z, 'normal');
     }
 
     function spawnBossMinions() {
@@ -875,8 +848,7 @@
       const bx = boss.mesh.position.x, bz = boss.mesh.position.z;
       [[-4.5, 2], [4.5, 2], [0, 5.5]].forEach(([ox, oz]) => spawnZombieAt(bx + ox, bz + oz, world === 2 ? 'runner' : 'normal'));
       toast('👹 نزل 3 زومبي من البوس يلحقونك!');
-      playNaturalZombieSound('boss');
-      updateHUD();
+      playNaturalZombieSound('boss'); updateHUD();
     }
 
     function spawnBoss() {
@@ -885,8 +857,7 @@
       g.position.set(0, 0, -40); scene.add(g);
       const maxHp = world === 2 ? 3400 : 1850;
       boss = { mesh: g, hitBox, hp: maxHp, maxHp, speed: world === 2 ? 4.4 : 3.4, dmg: world === 2 ? 24 : 15, atkCd: 0 };
-      playNaturalZombieSound('boss');
-      updateHUD();
+      playNaturalZombieSound('boss'); updateHUD();
       toast(world === 2 ? '🛡️ ظهر حارس القريتين المدرّع!' : '👹 ظهر البوس النهائي!');
     }
 
@@ -1053,13 +1024,9 @@
       toast('🌑 دخلت عالم القريتين الليلي! انتبه من السريع والقوي');
     }
 
-    // Revive for 25 coins (no checkpoints)
     function reviveWithCoins() {
       if (coins < REVIVE_COST) return;
-      coins -= REVIVE_COST;
-      hp = 100;
-      gameOver = false; isPaused = false; velY = 0; regenTimer = 0;
-      // Push nearby zombies back slightly so player doesn't die immediately
+      coins -= REVIVE_COST; hp = 100; gameOver = false; isPaused = false; velY = 0; regenTimer = 0;
       zombies.forEach(z => {
         const d = z.mesh.position.distanceTo(playerPos);
         if (d < 10) {
@@ -1068,8 +1035,7 @@
           resolveCollisions(z.mesh.position, 1.1);
         }
       });
-      endModal.classList.remove('open');
-      updateHUD();
+      endModal.classList.remove('open'); updateHUD();
       toast('💚 تم إحياؤك مقابل 25 عملة!');
     }
 
@@ -1079,6 +1045,7 @@
       world = 1; stage = 1; hp = 100; coins = 0; grenades = 1; unlocked = ['pistol']; weaponId = 'pistol';
       gameOver = false; victory = false; isPaused = false; velY = 0; regenTimer = 0; bossMinionsSpawned = false;
       buildWorld(1); playerPos.set(0, 2.0, 26); yaw = 0; pitch = 0;
+      reviveBtn.style.display = '';
       endModal.classList.remove('open'); pauseModal.classList.remove('open'); startStage(1);
     }
 
@@ -1246,6 +1213,7 @@
       renderer.setSize(window.innerWidth, window.innerHeight);
     });
 
+    updatePlayerCounter();
     buildWorld(1);
     playerPos.set(0, 2.0, 26);
     startStage(1);
