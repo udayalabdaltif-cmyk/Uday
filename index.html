@@ -3,168 +3,253 @@
 <html lang="ar">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>ASTEROID MINER</title>
 <style>
-* { box-sizing: border-box; }
-body {
-  margin: 0;
-  overflow: hidden;
-  background: #020611;
-  color: white;
-  font-family: Arial, sans-serif;
-}
-#game {
-  width: 100vw;
-  height: 100vh;
-}
-#hud {
-  position: absolute;
-  top: 15px;
-  right: 15px;
-  background: #07172bdc;
-  padding: 15px;
-  border: 1px solid #277ba7;
-  border-radius: 12px;
-  z-index: 5;
-}
-#start {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-direction: column;
-  background: #020611dd;
-  z-index: 10;
-}
-button {
-  background: #087fae;
-  color: white;
-  border: 0;
-  padding: 15px 30px;
-  border-radius: 10px;
-  font-size: 18px;
-}
-#controls {
-  position: absolute;
-  bottom: 25px;
-  left: 15px;
-  display: flex;
-  gap: 10px;
-  z-index: 5;
-}
-#controls button { padding: 18px; }
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:#020611;color:white;font-family:Arial}
+canvas{display:block}
+#hud{position:absolute;top:12px;right:12px;background:#07182be8;padding:12px;border:1px solid #238ac0;border-radius:12px;z-index:3;font-size:14px}
+#menu{position:absolute;inset:0;background:#020611eF;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:5;text-align:center;padding:20px}
+h1{color:#52d5ff;text-shadow:0 0 20px #0088ff}
+button{border:1px solid #39bfff;background:#087aa8;color:white;padding:13px 18px;border-radius:10px;font-size:16px;touch-action:none}
+#controls{position:absolute;bottom:18px;left:12px;right:12px;display:flex;justify-content:space-between;z-index:4;pointer-events:none}
+.pad{display:flex;gap:8px;pointer-events:auto}
+#controls button{width:57px;height:57px;padding:0;font-size:23px;background:#092b43dd}
+#mine{background:#a05a13}
+#shop{position:absolute;top:115px;right:12px;z-index:4}
+#shopPanel{display:none;position:absolute;inset:20%;background:#07182bf5;border:1px solid #39bfff;border-radius:15px;padding:20px;z-index:8;text-align:center}
 </style>
 </head>
 <body>
-
-<div id="game"></div>
-
 <div id="hud">
-  <div>☄️ ASTEROID MINER</div>
-  <p>المعادن: <span id="ore">0</span></p>
-  <p>الوقت: <span id="timer">90</span> يوم</p>
+<b>☄️ ASTEROID MINER</b>
+<p>المعادن: <span id="ore">0</span></p>
+<p>المال: <span id="money">0</span> $</p>
+<p>الوقت: <span id="days">90</span> يوم</p>
+<p>قوة التعدين: <span id="power">1</span></p>
 </div>
 
-<div id="start">
-  <h1>ASTEROID MINER</h1>
-  <p>مهمتك: إنقاذ الأرض من النيزك</p>
-  <button id="startBtn">ابدأ المهمة</button>
+<button id="shop" onclick="openShop()">🛒 المتجر</button>
+
+<div id="menu">
+<h1>ASTEROID MINER</h1>
+<p>أنقذ الأرض من النيزك!</p>
+<p>اجمع المعادن وطوّر معداتك قبل انتهاء الوقت.</p>
+<button onclick="startGame()">ابدأ المهمة 🚀</button>
+</div>
+
+<div id="shopPanel">
+<h2>المتجر الفضائي</h2>
+<p>رصيدك: <span id="shopMoney">0</span></p>
+<button onclick="upgrade()">تطوير آلة التعدين - 30$</button>
+<br><br>
+<button onclick="closeShop()">رجوع</button>
 </div>
 
 <div id="controls">
-  <button id="left">◀</button>
-  <button id="forward">▲</button>
-  <button id="right">▶</button>
+<div class="pad">
+<button id="left">◀</button>
+<button id="forward">▲</button>
+<button id="right">▶</button>
+<button id="back">▼</button>
+</div>
+<div class="pad">
+<button id="mine">⛏</button>
+</div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-
 <script>
-let scene, camera, renderer;
-let asteroid, player;
-let started = false;
-let ore = 0;
-let days = 90;
+let scene,camera,renderer,asteroid,player;
+let ore=0,money=0,power=1,days=90;
+let active=false,move={};
+let rocks=[];
 
-function init() {
-  scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x020611);
-  scene.fog = new THREE.Fog(0x020611, 20, 100);
+scene=new THREE.Scene();
+scene.background=new THREE.Color(0x020611);
+scene.fog=new THREE.Fog(0x020611,20,100);
 
-  camera = new THREE.PerspectiveCamera(
-    70, window.innerWidth / window.innerHeight, 0.1, 500
-  );
+camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,500);
+camera.position.set(0,7,17);
 
-  camera.position.set(0, 7, 16);
+renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+document.body.appendChild(renderer.domElement);
 
-  renderer = new THREE.WebGLRenderer({antialias:true});
-  renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  document.getElementById("game").appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xaadfff,0x403020,2));
+let sun=new THREE.DirectionalLight(0xffffff,3);
+sun.position.set(10,20,10);
+scene.add(sun);
 
-  const light = new THREE.HemisphereLight(0x9ccfff, 0x302010, 2);
-  scene.add(light);
-
-  const sun = new THREE.DirectionalLight(0xffffff, 3);
-  sun.position.set(10, 20, 10);
-  scene.add(sun);
-
-  const geometry = new THREE.IcosahedronGeometry(7, 4);
-  const material = new THREE.MeshStandardMaterial({
-    color: 0x77736e,
-    roughness: 1
-  });
-
-  asteroid = new THREE.Mesh(geometry, material);
-  asteroid.position.set(0, 0, -12);
-  scene.add(asteroid);
-
-  player = new THREE.Group();
-  const body = new THREE.Mesh(
-    new THREE.CapsuleGeometry(0.5, 1, 4, 8),
-    new THREE.MeshStandardMaterial({color:0xeeeeee})
-  );
-  player.add(body);
-  player.position.set(0, 0, 3);
-  scene.add(player);
-
-  for(let i=0;i<200;i++){
-    const star = new THREE.Mesh(
-      new THREE.SphereGeometry(0.035, 5, 5),
-      new THREE.MeshBasicMaterial({color:0xffffff})
-    );
-    star.position.set(
-      (Math.random()-0.5)*150,
-      (Math.random()-0.5)*100,
-      -Math.random()*100
-    );
-    scene.add(star);
-  }
-
-  animate();
+// النجوم
+for(let i=0;i<400;i++){
+let s=new THREE.Mesh(
+new THREE.SphereGeometry(.04,5,5),
+new THREE.MeshBasicMaterial({color:0xffffff})
+);
+s.position.set((Math.random()-.5)*180,(Math.random()-.5)*100,-Math.random()*130);
+scene.add(s);
 }
 
-function animate(){
-  requestAnimationFrame(animate);
-  if(asteroid) asteroid.rotation.y += 0.0008;
-  renderer.render(scene,camera);
+// الكويكب
+let geo=new THREE.IcosahedronGeometry(7,5);
+let pos=geo.attributes.position;
+for(let i=0;i<pos.count;i++){
+let v=new THREE.Vector3().fromBufferAttribute(pos,i);
+v.multiplyScalar(1+(Math.random()-.5)*.09);
+pos.setXYZ(i,v.x,v.y,v.z);
+}
+geo.computeVertexNormals();
+
+asteroid=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({
+color:0x77736e,roughness:1
+}));
+asteroid.position.set(0,0,-12);
+scene.add(asteroid);
+
+// شخصية اللاعب
+player=new THREE.Group();
+let suit=new THREE.Mesh(
+new THREE.CapsuleGeometry(.45,.9,4,8),
+new THREE.MeshStandardMaterial({color:0xe7edf5})
+);
+player.add(suit);
+let helmet=new THREE.Mesh(
+new THREE.SphereGeometry(.38,16,16),
+new THREE.MeshStandardMaterial({color:0x35a9d6,metalness:.5,roughness:.2})
+);
+helmet.position.y=.8;
+player.add(helmet);
+player.position.set(0,0,4);
+scene.add(player);
+
+// معادن حول الكويكب
+function createRock(x,y,z){
+let m=new THREE.Mesh(
+new THREE.DodecahedronGeometry(.35,1),
+new THREE.MeshStandardMaterial({color:0xe2a23b,metalness:.5,roughness:.4})
+);
+m.position.set(x,y,z);
+scene.add(m);
+rocks.push(m);
+}
+for(let i=0;i<35;i++){
+let a=Math.random()*Math.PI*2;
+let r=7+Math.random()*2;
+createRock(Math.cos(a)*r,Math.sin(a)*r,-12+(Math.random()-.5)*5);
 }
 
-document.getElementById("startBtn").onclick = function(){
-  started = true;
-  document.getElementById("start").style.display="none";
-};
+function startGame(){
+document.getElementById("menu").style.display="none";
+active=true;
+}
 
-window.addEventListener("resize",()=>{
-  if(!camera || !renderer) return;
-  camera.aspect=window.innerWidth/window.innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth,window.innerHeight);
+function updateHUD(){
+document.getElementById("ore").textContent=ore;
+document.getElementById("money").textContent=money;
+document.getElementById("power").textContent=power;
+document.getElementById("days").textContent=days;
+}
+
+function mine(){
+if(!active)return;
+ore+=power;
+money+=power*2;
+let r=rocks[Math.floor(Math.random()*rocks.length)];
+if(r){
+scene.remove(r);
+rocks.splice(rocks.indexOf(r),1);
+}
+if(rocks.length<15){
+for(let i=0;i<15;i++){
+let a=Math.random()*Math.PI*2;
+let r=7+Math.random()*2;
+createRock(Math.cos(a)*r,Math.sin(a)*r,-12+(Math.random()-.5)*5);
+}
+}
+updateHUD();
+}
+
+function openShop(){
+document.getElementById("shopPanel").style.display="block";
+document.getElementById("shopMoney").textContent=money;
+}
+function closeShop(){
+document.getElementById("shopPanel").style.display="none";
+}
+function upgrade(){
+if(money>=30){
+money-=30;
+power++;
+updateHUD();
+document.getElementById("shopMoney").textContent=money;
+}else alert("تحتاج 30 دولار للتطوير");
+}
+
+function bind(id,key){
+let b=document.getElementById(id);
+b.addEventListener("pointerdown",e=>{e.preventDefault();move[key]=true});
+b.addEventListener("pointerup",()=>move[key]=false);
+b.addEventListener("pointerleave",()=>move[key]=false);
+b.addEventListener("pointercancel",()=>move[key]=false);
+}
+bind("left","left");
+bind("right","right");
+bind("forward","forward");
+bind("back","back");
+document.getElementById("mine").addEventListener("pointerdown",mine);
+
+addEventListener("keydown",e=>{
+if(e.key==="w")move.forward=true;
+if(e.key==="s")move.back=true;
+if(e.key==="a")move.left=true;
+if(e.key==="d")move.right=true;
+if(e.code==="Space")mine();
+});
+addEventListener("keyup",e=>{
+if(e.key==="w")move.forward=false;
+if(e.key==="s")move.back=false;
+if(e.key==="a")move.left=false;
+if(e.key==="d")move.right=false;
 });
 
-init();
+function animate(){
+requestAnimationFrame(animate);
+asteroid.rotation.y+=.0007;
+if(active){
+if(move.left)player.position.x-=.09;
+if(move.right)player.position.x+=.09;
+if(move.forward)player.position.z-=.09;
+if(move.back)player.position.z+=.09;
+player.position.x=Math.max(-8,Math.min(8,player.position.x));
+player.position.z=Math.max(-2,Math.min(10,player.position.z));
+camera.position.x+=(player.position.x-camera.position.x)*.03;
+camera.lookAt(0,0,-8);
+}
+rocks.forEach((r,i)=>r.rotation.y+=.01);
+renderer.render(scene,camera);
+}
+animate();
+
+setInterval(()=>{
+if(active&&days>0){
+days--;
+updateHUD();
+if(days===0){
+active=false;
+alert("انتهى الوقت! انتهت المهمة.");
+}
+}
+},60000);
+
+addEventListener("resize",()=>{
+camera.aspect=innerWidth/innerHeight;
+camera.updateProjectionMatrix();
+renderer.setSize(innerWidth,innerHeight);
+});
+updateHUD();
 </script>
 </body>
 </html>
