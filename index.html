@@ -1,478 +1,170 @@
+
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>محطة النيزك 90 يوم — FPS</title>
-  <style>
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; touch-action: none; }
-    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #040711; font-family: system-ui, sans-serif; color: #fff; }
-    #c { width: 100%; height: 100%; display: block; }
-
-    #crosshair {
-      position: fixed; left: 50%; top: 50%; width: 10px; height: 10px;
-      transform: translate(-50%, -50%); border: 2px solid rgba(255,255,255,.75);
-      border-radius: 50%; pointer-events: none; z-index: 12;
-    }
-
-    .hud { position: fixed; top: 10px; left: 10px; right: 10px; display: flex; flex-wrap: wrap; gap: 6px; justify-content: space-between; pointer-events: none; z-index: 14; }
-    .pill { background: rgba(8,13,24,.85); border: 1px solid rgba(255,255,255,.16); padding: 6px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; display: flex; align-items: center; gap: 6px; }
-    .bar { width: 68px; height: 8px; background: rgba(255,255,255,.15); border-radius: 999px; overflow: hidden; }
-    .fill { height: 100%; width: 100%; background: linear-gradient(90deg,#00e5ff,#2979ff); }
-
-    .res { position: fixed; top: 52px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; pointer-events: none; z-index: 14; }
-    .tag { background: rgba(13,20,36,.88); border: 1px solid rgba(255,255,255,.14); padding: 4px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 800; }
-
-    #prompt {
-      position: fixed; left: 50%; bottom: 138px; transform: translateX(-50%);
-      background: rgba(5,10,20,.9); border: 1px solid rgba(0,229,255,.5);
-      padding: 7px 14px; border-radius: 12px; font-size: 13px; font-weight: 900;
-      pointer-events: none; z-index: 15; white-space: nowrap;
-    }
-
-    #joy-zone {
-      position: fixed; left: 18px; bottom: 18px; width: 122px; height: 122px;
-      border-radius: 50%; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.22);
-      z-index: 18;
-    }
-    #joy-knob {
-      position: absolute; left: 36px; top: 36px; width: 50px; height: 50px;
-      border-radius: 50%; background: rgba(0,229,255,.55); border: 2px solid #fff;
-      pointer-events: none;
-    }
-
-    .actions {
-      position: fixed; right: 14px; bottom: 18px; display: flex; flex-direction: column;
-      align-items: flex-end; gap: 8px; z-index: 18;
-    }
-    .row { display: flex; gap: 8px; }
-    .btn { border: none; border-radius: 14px; color: #fff; font-weight: 900; padding: 11px 14px; font-size: 13px; cursor: pointer; box-shadow: 0 6px 18px rgba(0,0,0,.45); }
-    .btn:active { transform: scale(.94); }
-    #act-btn { background: linear-gradient(135deg,#00b0ff,#00695c); }
-    #shop-btn { background: linear-gradient(135deg,#ffb300,#ef6c00); color: #111; }
-    #mine-btn { width: 136px; height: 62px; font-size: 18px; background: linear-gradient(135deg,#ff6d00,#c62828); }
-
-    .modal { position: fixed; inset: 0; background: rgba(0,0,0,.84); display: none; align-items: center; justify-content: center; z-index: 30; padding: 16px; }
-    .modal.open { display: flex; }
-    .card { width: 100%; max-width: 430px; background: #101827; border: 1px solid rgba(255,255,255,.16); border-radius: 20px; padding: 16px; max-height: 85vh; overflow-y: auto; touch-action: pan-y; }
-    .item { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: rgba(255,255,255,.06); padding: 10px 12px; border-radius: 12px; margin-bottom: 8px; }
-    .item button { border: none; border-radius: 10px; padding: 8px 12px; font-weight: 900; background: #ffd54f; color: #111; cursor: pointer; }
-    .item button:disabled { opacity: .4; }
-    .full { width: 100%; border: none; border-radius: 12px; padding: 11px; font-weight: 900; background: #00e5ff; color: #05101a; cursor: pointer; margin-top: 8px; }
-    .close { width: 100%; border: none; border-radius: 12px; padding: 10px; font-weight: 800; background: rgba(255,255,255,.15); color: #fff; cursor: pointer; margin-top: 6px; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ASTEROID MINER</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  overflow: hidden;
+  background: #020611;
+  color: white;
+  font-family: Arial, sans-serif;
+}
+#game {
+  width: 100vw;
+  height: 100vh;
+}
+#hud {
+  position: absolute;
+  top: 15px;
+  right: 15px;
+  background: #07172bdc;
+  padding: 15px;
+  border: 1px solid #277ba7;
+  border-radius: 12px;
+  z-index: 5;
+}
+#start {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  background: #020611dd;
+  z-index: 10;
+}
+button {
+  background: #087fae;
+  color: white;
+  border: 0;
+  padding: 15px 30px;
+  border-radius: 10px;
+  font-size: 18px;
+}
+#controls {
+  position: absolute;
+  bottom: 25px;
+  left: 15px;
+  display: flex;
+  gap: 10px;
+  z-index: 5;
+}
+#controls button { padding: 18px; }
+</style>
 </head>
 <body>
-  <canvas id="c"></canvas>
-  <div id="crosshair"></div>
 
-  <div class="hud">
-    <div class="pill">📍 <span id="loc">المحطة</span></div>
-    <div class="pill">⏳ <span id="days">90</span> يوم</div>
-    <div class="pill">🫁 <div class="bar"><div id="o2bar" class="fill"></div></div> <span id="o2txt">100%</span></div>
-    <div class="pill">🪙 <span id="coins">0</span></div>
-    <div class="pill">👥 <span id="players">—</span></div>
-  </div>
+<div id="game"></div>
 
-  <div class="res">
-    <div class="tag">⚙️ <span id="r-iron">0</span></div>
-    <div class="tag">🔩 <span id="r-ti">0</span></div>
-    <div class="tag">💎 <span id="r-cry">0</span></div>
-    <div class="tag">⚛️ <span id="r-core">0</span></div>
-  </div>
+<div id="hud">
+  <div>☄️ ASTEROID MINER</div>
+  <p>المعادن: <span id="ore">0</span></p>
+  <p>الوقت: <span id="timer">90</span> يوم</p>
+</div>
 
-  <div id="prompt">امشِ للمركبة للانطلاق للنيزك</div>
+<div id="start">
+  <h1>ASTEROID MINER</h1>
+  <p>مهمتك: إنقاذ الأرض من النيزك</p>
+  <button id="startBtn">ابدأ المهمة</button>
+</div>
 
-  <div id="joy-zone"><div id="joy-knob"></div></div>
+<div id="controls">
+  <button id="left">◀</button>
+  <button id="forward">▲</button>
+  <button id="right">▶</button>
+</div>
 
-  <div class="actions">
-    <div class="row">
-      <button id="act-btn" class="btn">⚡ تفاعل</button>
-      <button id="shop-btn" class="btn">🛒 متجر</button>
-    </div>
-    <button id="mine-btn" class="btn">⛏️ حفر</button>
-  </div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 
-  <div id="shop-modal" class="modal">
-    <div class="card">
-      <h3 style="margin:0 0 10px">متجر المحطة</h3>
-      <div id="shop-list"></div>
-      <button id="close-shop" class="close">إغلاق</button>
-    </div>
-  </div>
+<script>
+let scene, camera, renderer;
+let asteroid, player;
+let started = false;
+let ore = 0;
+let days = 90;
 
-  <div id="end-modal" class="modal">
-    <div class="card" style="text-align:center">
-      <h3 id="end-title" style="margin:0 0 8px">انتهت الجولة</h3>
-      <p id="end-desc" style="opacity:.85;margin:0 0 10px"></p>
-      <button id="restart" class="full">إعادة (90 يوم)</button>
-    </div>
-  </div>
+function init() {
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x020611);
+  scene.fog = new THREE.Fog(0x020611, 20, 100);
 
-  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
-  <script type="module">
-    import * as THREE from 'three';
+  camera = new THREE.PerspectiveCamera(
+    70, window.innerWidth / window.innerHeight, 0.1, 500
+  );
 
-    const EYE_H = 1.75;
-    let mode = 'station', days = 90, o2 = 100, maxO2 = 100, coins = 0, mNum = 1, ended = false;
-    let lv = { drill: 1, tank: 1, mag: 1, laser: 0, suit: 1 };
-    let bag = { iron: 0, ti: 0, cry: 0, core: 0 };
-    const price = { iron: 10, ti: 22, cry: 48, core: 110 };
-    const defs = [
-      { k: 'drill', n: '⛏️ مثقاب', b: 45, m: 1.6 },
-      { k: 'tank', n: '🫁 خزان أكسجين', b: 50, m: 1.55 },
-      { k: 'mag', n: '🧲 مغناطيس', b: 65, m: 1.65 },
-      { k: 'laser', n: '🔦 ليزر آلي', b: 140, m: 1.85 },
-      { k: 'suit', n: '🛰️ بدلة فضاء', b: 180, m: 1.9 }
-    ];
+  camera.position.set(0, 7, 16);
 
-    const canvas = document.getElementById('c');
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.8));
-    renderer.setSize(innerWidth, innerHeight);
-    const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x050914, 0.015);
-    const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.1, 220);
-    camera.rotation.order = 'YXZ';
+  renderer = new THREE.WebGLRenderer({antialias:true});
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  document.getElementById("game").appendChild(renderer.domElement);
 
-    scene.add(new THREE.HemisphereLight(0x90caf9, 0x263238, 1.25));
-    const sun = new THREE.DirectionalLight(0xfff3e0, 2.2);
-    sun.position.set(25, 35, 20);
-    scene.add(sun);
+  const light = new THREE.HemisphereLight(0x9ccfff, 0x302010, 2);
+  scene.add(light);
 
-    // Stars
-    const sv = [];
-    for (let i = 0; i < 1100; i++) {
-      const r = 100 + Math.random() * 70, t = Math.random() * 6.28, p = Math.acos(2 * Math.random() - 1);
-      sv.push(r * Math.sin(p) * Math.cos(t), r * Math.cos(p), r * Math.sin(p) * Math.sin(t));
-    }
-    const sg = new THREE.BufferGeometry();
-    sg.setAttribute('position', new THREE.Float32BufferAttribute(sv, 3));
-    scene.add(new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xe3f2fd, size: 0.9 })));
+  const sun = new THREE.DirectionalLight(0xffffff, 3);
+  sun.position.set(10, 20, 10);
+  scene.add(sun);
 
-    // --- STATION ---
-    const station = new THREE.Group();
-    const floor = new THREE.Mesh(new THREE.CylinderGeometry(18, 18, 0.6, 32), new THREE.MeshStandardMaterial({ color: 0x263238, metalness: 0.55, roughness: 0.45 }));
-    floor.position.y = -0.3;
-    const grid = new THREE.GridHelper(34, 18, 0x00e5ff, 0x37474f);
-    grid.position.y = 0.02;
-    const wallRing = new THREE.Mesh(new THREE.TorusGeometry(17.5, 0.45, 10, 48), new THREE.MeshStandardMaterial({ color: 0x546e7a, metalness: 0.6 }));
-    wallRing.rotation.x = Math.PI / 2; wallRing.position.y = 2.6;
+  const geometry = new THREE.IcosahedronGeometry(7, 4);
+  const material = new THREE.MeshStandardMaterial({
+    color: 0x77736e,
+    roughness: 1
+  });
 
-    function makeShip() {
-      const g = new THREE.Group();
-      const hull = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 2.4, 3.4, 12), new THREE.MeshStandardMaterial({ color: 0xe0f7fa, metalness: 0.7, roughness: 0.25 }));
-      hull.position.y = 1.8;
-      const nose = new THREE.Mesh(new THREE.ConeGeometry(1.7, 2.4, 12), new THREE.MeshStandardMaterial({ color: 0x0288d1, metalness: 0.6 }));
-      nose.position.y = 4.7;
-      const pad = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.6, 0.2, 24), new THREE.MeshStandardMaterial({ color: 0x00e5ff, emissive: 0x00838f, emissiveIntensity: 0.8 }));
-      pad.position.y = 0.1;
-      g.add(hull, nose, pad);
-      return g;
-    }
-    const stationShip = makeShip();
-    stationShip.position.set(0, 0, -9);
+  asteroid = new THREE.Mesh(geometry, material);
+  asteroid.position.set(0, 0, -12);
+  scene.add(asteroid);
 
-    const sellPad = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.3, 0.25, 20), new THREE.MeshStandardMaterial({ color: 0x00c853, emissive: 0x1b5e20, emissiveIntensity: 0.8 }));
-    sellPad.position.set(7.5, 0.12, 3);
+  player = new THREE.Group();
+  const body = new THREE.Mesh(
+    new THREE.CapsuleGeometry(0.5, 1, 4, 8),
+    new THREE.MeshStandardMaterial({color:0xeeeeee})
+  );
+  player.add(body);
+  player.position.set(0, 0, 3);
+  scene.add(player);
 
-    const shopPad = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.3, 0.25, 20), new THREE.MeshStandardMaterial({ color: 0xffb300, emissive: 0xe65100, emissiveIntensity: 0.8 }));
-    shopPad.position.set(-7.5, 0.12, 3);
+  for(let i=0;i<200;i++){
+    const star = new THREE.Mesh(
+      new THREE.SphereGeometry(0.035, 5, 5),
+      new THREE.MeshBasicMaterial({color:0xffffff})
+    );
+    star.position.set(
+      (Math.random()-0.5)*150,
+      (Math.random()-0.5)*100,
+      -Math.random()*100
+    );
+    scene.add(star);
+  }
 
-    station.add(floor, grid, wallRing, stationShip, sellPad, shopPad);
-    scene.add(station);
+  animate();
+}
 
-    // --- METEOR / MOON SURFACE ---
-    const meteor = new THREE.Group();
-    meteor.visible = false;
+function animate(){
+  requestAnimationFrame(animate);
+  if(asteroid) asteroid.rotation.y += 0.0008;
+  renderer.render(scene,camera);
+}
 
-    const groundGeo = new THREE.PlaneGeometry(90, 90, 48, 48);
-    groundGeo.rotateX(-Math.PI / 2);
-    const gp = groundGeo.attributes.position;
-    for (let i = 0; i < gp.count; i++) {
-      const x = gp.getX(i), z = gp.getZ(i);
-      const d = Math.hypot(x, z);
-      const h = d < 6 ? 0 : (Math.sin(x * 0.22) * Math.cos(z * 0.22) * 1.15 + Math.cos(d * 0.45) * 0.45);
-      gp.setY(i, h);
-    }
-    groundGeo.computeVertexNormals();
-    const ground = new THREE.Mesh(groundGeo, new THREE.MeshStandardMaterial({ color: 0x455a64, roughness: 0.95 }));
-    meteor.add(ground);
+document.getElementById("startBtn").onclick = function(){
+  started = true;
+  document.getElementById("start").style.display="none";
+};
 
-    const meteorShip = makeShip();
-    meteorShip.position.set(0, 0, -6);
-    meteor.add(meteorShip);
+window.addEventListener("resize",()=>{
+  if(!camera || !renderer) return;
+  camera.aspect=window.innerWidth/window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth,window.innerHeight);
+});
 
-    const ores = [];
-    const oreTypes = [
-      ['iron', 0x90a4ae, 10],
-      ['ti', 0x4dd0e1, 22],
-      ['cry', 0xba68c8, 48],
-      ['core', 0xffd54f, 110]
-    ];
-    function spawnOres() {
-      ores.forEach(o => meteor.remove(o.mesh));
-      ores.length = 0;
-      for (let i = 0; i < 18; i++) {
-        const [k, col, val] = oreTypes[i % 4];
-        const ang = (i / 18) * Math.PI * 2 + Math.random() * 0.25;
-        const rad = 9 + Math.random() * 19;
-        const x = Math.cos(ang) * rad, z = Math.sin(ang) * rad;
-        const mesh = new THREE.Mesh(new THREE.DodecahedronGeometry(1.15 + (i % 3) * 0.35, 0), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.22, roughness: 0.75 }));
-        mesh.position.set(x, 0.7, z);
-        meteor.add(mesh);
-        ores.push({ mesh, k, val, hp: 35 + mNum * 12, maxHp: 35 + mNum * 12 });
-      }
-    }
-    spawnOres();
-    scene.add(meteor);
-
-    // Mining laser visual
-    const beamGeo = new THREE.CylinderGeometry(0.08, 0.08, 1, 6);
-    beamGeo.translate(0, 0.5, 0);
-    beamGeo.rotateX(Math.PI / 2);
-    const beam = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color: 0x00e5ff }));
-    beam.visible = false;
-    scene.add(beam);
-
-    // First-person state
-    const playerPos = new THREE.Vector3(0, EYE_H, 6);
-    let yaw = 0, pitch = 0, beamTimer = 0;
-
-    // Input: Keyboard + Joystick + Drag look
-    const keys = {};
-    addEventListener('keydown', e => keys[e.code] = true);
-    addEventListener('keyup', e => keys[e.code] = false);
-
-    let joyId = null, joyVec = { x: 0, y: 0 };
-    const joyZone = document.getElementById('joy-zone');
-    const joyKnob = document.getElementById('joy-knob');
-    joyZone.addEventListener('pointerdown', e => { joyId = e.pointerId; updateJoy(e); });
-    addEventListener('pointermove', e => {
-      if (e.pointerId === joyId) { updateJoy(e); return; }
-      if (e.pointerId === lookId && !document.querySelector('.modal.open')) {
-        yaw -= (e.clientX - lastX) * 0.0065;
-        pitch = Math.max(-1.1, Math.min(1.1, pitch - (e.clientY - lastY) * 0.0065));
-        lastX = e.clientX; lastY = e.clientY;
-      }
-    });
-    function releasePointer(e) {
-      if (e.pointerId === joyId) { joyId = null; joyVec = { x: 0, y: 0 }; joyKnob.style.transform = 'translate(0,0)'; }
-      if (e.pointerId === lookId) lookId = null;
-    }
-    addEventListener('pointerup', releasePointer);
-    addEventListener('pointercancel', releasePointer);
-
-    let lookId = null, lastX = 0, lastY = 0;
-    canvas.addEventListener('pointerdown', e => {
-      if (document.querySelector('.modal.open')) return;
-      if (document.pointerLockElement !== canvas && matchMedia('(pointer:fine)').matches) canvas.requestPointerLock?.();
-      lookId = e.pointerId; lastX = e.clientX; lastY = e.clientY;
-    });
-    addEventListener('mousemove', e => {
-      if (document.pointerLockElement === canvas) {
-        yaw -= e.movementX * 0.0028;
-        pitch = Math.max(-1.1, Math.min(1.1, pitch - e.movementY * 0.0028));
-      }
-    });
-
-    function updateJoy(e) {
-      const r = joyZone.getBoundingClientRect();
-      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-      let dx = e.clientX - cx, dy = e.clientY - cy;
-      const maxR = 42, len = Math.hypot(dx, dy);
-      if (len > maxR) { dx = dx / len * maxR; dy = dy / len * maxR; }
-      joyKnob.style.transform = `translate(${dx}px,${dy}px)`;
-      joyVec.x = dx / maxR; joyVec.y = dy / maxR;
-    }
-
-    function nearestOre() {
-      let best = null, bestD = 7.5;
-      for (const o of ores) {
-        const d = Math.hypot(o.mesh.position.x - playerPos.x, o.mesh.position.z - playerPos.z);
-        if (d < bestD) { bestD = d; best = o; }
-      }
-      return best;
-    }
-
-    function sellBag() {
-      const total = bag.iron * price.iron + bag.ti * price.ti + bag.cry * price.cry + bag.core * price.core;
-      if (!total) return;
-      coins += total;
-      bag = { iron: 0, ti: 0, cry: 0, core: 0 };
-      hud();
-    }
-
-    function travel() {
-      if (ended) return;
-      if (mode === 'station') {
-        mode = 'meteor'; station.visible = false; meteor.visible = true;
-        playerPos.set(0, EYE_H, -1.5); yaw = 0; pitch = 0;
-      } else {
-        mode = 'station'; station.visible = true; meteor.visible = false;
-        o2 = maxO2; sellBag();
-        playerPos.set(0, EYE_H, -4.5); yaw = 0; pitch = 0;
-      }
-      hud();
-    }
-
-    function mineTarget(target, mult = 1) {
-      if (!target || mode !== 'meteor' || ended) return;
-      const dmg = (14 + lv.drill * 11) * mult;
-      target.hp -= dmg;
-      beam.visible = true;
-      beam.position.set(playerPos.x, playerPos.y - 0.35, playerPos.z);
-      beam.lookAt(target.mesh.position);
-      beam.scale.set(1, 1, playerPos.distanceTo(target.mesh.position));
-      beamTimer = 0.14;
-
-      if (target.hp <= 0) {
-        const gain = lv.mag;
-        bag[target.k] += gain;
-        const ang = Math.random() * Math.PI * 2, rad = 10 + Math.random() * 18;
-        target.mesh.position.set(Math.cos(ang) * rad, 0.7, Math.sin(ang) * rad);
-        target.hp = target.maxHp;
-        if (ores.every(o => o.hp === o.maxHp)) { mNum++; coins += 150 * mNum; }
-      }
-      hud();
-    }
-
-    function interact() {
-      if (ended) return;
-      if (mode === 'station') {
-        if (Math.hypot(playerPos.x - stationShip.position.x, playerPos.z - stationShip.position.z) < 5.5) travel();
-        else if (Math.hypot(playerPos.x - sellPad.position.x, playerPos.z - sellPad.position.z) < 4.5) sellBag();
-        else if (Math.hypot(playerPos.x - shopPad.position.x, playerPos.z - shopPad.position.z) < 4.5) openShop();
-      } else {
-        if (Math.hypot(playerPos.x - meteorShip.position.x, playerPos.z - meteorShip.position.z) < 5.5) travel();
-        else mineTarget(nearestOre(), 1);
-      }
-    }
-
-    function openShop() {
-      const box = document.getElementById('shop-list'); box.innerHTML = '';
-      defs.forEach(d => {
-        const c = Math.round(d.b * Math.pow(d.m, lv[d.k] - 1));
-        const row = document.createElement('div'); row.className = 'item';
-        row.innerHTML = `<div><strong>${d.n} Lv.${lv[d.k]}</strong></div>`;
-        const b = document.createElement('button'); b.textContent = `🪙 ${c}`; b.disabled = coins < c;
-        b.onclick = () => { coins -= c; lv[d.k]++; if (d.k === 'tank') { maxO2 += 25; o2 = maxO2; } hud(); openShop(); };
-        row.appendChild(b); box.appendChild(row);
-      });
-      document.getElementById('shop-modal').classList.add('open');
-    }
-
-    function endGame(msg) {
-      if (ended) return; ended = true;
-      document.getElementById('end-title').textContent = msg;
-      document.getElementById('end-desc').textContent = `العملات: ${coins} • النيزك: #${mNum}`;
-      document.getElementById('end-modal').classList.add('open');
-    }
-
-    function hud() {
-      document.getElementById('loc').textContent = mode === 'station' ? 'المحطة' : `النيزك #${mNum}`;
-      document.getElementById('days').textContent = Math.max(0, Math.ceil(days));
-      const p = Math.max(0, Math.min(100, (o2 / maxO2) * 100));
-      document.getElementById('o2bar').style.width = p + '%';
-      document.getElementById('o2txt').textContent = Math.round(p) + '%';
-      document.getElementById('coins').textContent = coins;
-      document.getElementById('r-iron').textContent = bag.iron;
-      document.getElementById('r-ti').textContent = bag.ti;
-      document.getElementById('r-cry').textContent = bag.cry;
-      document.getElementById('r-core').textContent = bag.core;
-    }
-
-    document.getElementById('act-btn').onclick = interact;
-    document.getElementById('mine-btn').addEventListener('pointerdown', e => { e.preventDefault(); mineTarget(nearestOre(), 1.15); });
-    document.getElementById('shop-btn').onclick = openShop;
-    document.getElementById('close-shop').onclick = () => document.getElementById('shop-modal').classList.remove('open');
-    document.getElementById('restart').onclick = () => {
-      mode = 'station'; station.visible = true; meteor.visible = false;
-      days = 90; maxO2 = 100; o2 = 100; coins = 0; mNum = 1; ended = false;
-      lv = { drill: 1, tank: 1, mag: 1, laser: 0, suit: 1 };
-      bag = { iron: 0, ti: 0, cry: 0, core: 0 };
-      playerPos.set(0, EYE_H, 6); yaw = 0; pitch = 0;
-      spawnOres();
-      document.getElementById('end-modal').classList.remove('open');
-      hud();
-    };
-    addEventListener('keydown', e => { if (e.code === 'KeyE') interact(); if (e.code === 'Space') mineTarget(nearestOre(), 1.15); });
-
-    (async () => {
-      const el = document.getElementById('players');
-      try {
-        const ep = sessionStorage.getItem('m90fps') ? 'get' : 'hit';
-        const r = await fetch(`https://countapi.mileshilliard.com/api/v1/${ep}/uday_m90_fps`, { cache: 'no-store' });
-        const d = await r.json(); sessionStorage.setItem('m90fps', '1'); el.textContent = d.value;
-      } catch { el.textContent = '1'; }
-    })();
-
-    let prev = performance.now(), laserAcc = 0;
-    function loop(now) {
-      requestAnimationFrame(loop);
-      const dt = Math.min((now - prev) / 1000, 0.05); prev = now;
-
-      if (!ended && !document.querySelector('.modal.open')) {
-        days -= dt / 4.2;
-        if (days <= 0) endGame('انتهت الـ 90 يوم');
-
-        let moveF = -joyVec.y, moveR = joyVec.x;
-        if (keys['KeyW'] || keys['ArrowUp']) moveF += 1;
-        if (keys['KeyS'] || keys['ArrowDown']) moveF -= 1;
-        if (keys['KeyD'] || keys['ArrowRight']) moveR += 1;
-        if (keys['KeyA'] || keys['ArrowLeft']) moveR -= 1;
-
-        const speed = 7.5;
-        const fwdX = -Math.sin(yaw), fwdZ = -Math.cos(yaw);
-        const rightX = Math.cos(yaw), rightZ = -Math.sin(yaw);
-        playerPos.x += (fwdX * moveF + rightX * moveR) * speed * dt;
-        playerPos.z += (fwdZ * moveF + rightZ * moveR) * speed * dt;
-
-        const maxR = mode === 'station' ? 15.5 : 34;
-        const rLen = Math.hypot(playerPos.x, playerPos.z);
-        if (rLen > maxR) { playerPos.x = playerPos.x / rLen * maxR; playerPos.z = playerPos.z / rLen * maxR; }
-
-        if (mode === 'meteor') {
-          o2 -= 2.4 * Math.max(0.45, 1 - (lv.suit - 1) * 0.09) * dt;
-          if (o2 <= 0) endGame('نفد الأكسجين');
-          if (lv.laser > 0) {
-            laserAcc += dt * (0.6 + lv.laser * 0.45);
-            if (laserAcc >= 1) { laserAcc--; mineTarget(nearestOre(), 0.75); }
-          }
-        }
-        hud();
-      }
-
-      const promptEl = document.getElementById('prompt');
-      if (mode === 'station') {
-        if (Math.hypot(playerPos.x - stationShip.position.x, playerPos.z - stationShip.position.z) < 5.5) promptEl.textContent = 'اضغط «تفاعل» لركوب المركبة للنيزك';
-        else if (Math.hypot(playerPos.x - sellPad.position.x, playerPos.z - sellPad.position.z) < 4.5) promptEl.textContent = 'اضغط «تفاعل» لبيع الموارد';
-        else if (Math.hypot(playerPos.x - shopPad.position.x, playerPos.z - shopPad.position.z) < 4.5) promptEl.textContent = 'اضغط «تفاعل» لفتح المتجر';
-        else promptEl.textContent = 'امشِ للمركبة (أمامك) أو المتجر/البيع';
-      } else {
-        const near = nearestOre();
-        if (Math.hypot(playerPos.x - meteorShip.position.x, playerPos.z - meteorShip.position.z) < 5.5) promptEl.textContent = 'اضغط «تفاعل» للرجوع للمحطة';
-        else if (near) promptEl.textContent = 'اضغط «حفر» لاستخراج الصخرة';
-        else promptEl.textContent = 'امشِ بين الصخور للحفر أو ارجع للمركبة';
-      }
-
-      if (beamTimer > 0) { beamTimer -= dt; if (beamTimer <= 0) beam.visible = false; }
-
-      camera.position.copy(playerPos);
-      camera.rotation.y = yaw;
-      camera.rotation.x = pitch;
-
-      ores.forEach(o => { o.mesh.rotation.y += dt * 0.4; });
-      renderer.render(scene, camera);
-    }
-
-    addEventListener('resize', () => {
-      camera.aspect = innerWidth / innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(innerWidth, innerHeight);
-    });
-    hud();
-    requestAnimationFrame(loop);
-  </script>
+init();
+</script>
 </body>
 </html>
