@@ -2,507 +2,476 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>محطة النيزك 90 يوم — Uday Edition</title>
+  <title>محطة النيزك 90 يوم — FPS</title>
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; touch-action: none; }
-    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #050811; font-family: system-ui, -apple-system, sans-serif; color: #f4f7fb; }
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #040711; font-family: system-ui, sans-serif; color: #fff; }
     #c { width: 100%; height: 100%; display: block; }
 
-    .top-bar {
-      position: fixed; top: 10px; left: 10px; right: 10px; z-index: 12;
-      display: flex; flex-wrap: wrap; gap: 6px; justify-content: space-between; align-items: center; pointer-events: none;
+    #crosshair {
+      position: fixed; left: 50%; top: 50%; width: 10px; height: 10px;
+      transform: translate(-50%, -50%); border: 2px solid rgba(255,255,255,.75);
+      border-radius: 50%; pointer-events: none; z-index: 12;
     }
-    .pill {
-      background: rgba(9, 14, 24, 0.86); border: 1px solid rgba(255,255,255,0.16);
-      padding: 6px 11px; border-radius: 999px; font-size: 12px; font-weight: 800;
-      backdrop-filter: blur(10px); display: flex; align-items: center; gap: 6px;
-    }
-    .o2-wrap { width: 72px; height: 8px; background: rgba(255,255,255,0.14); border-radius: 999px; overflow: hidden; }
-    .o2-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #00e5ff, #2979ff); transition: width 0.15s; }
-    .gold { color: #ffd54f; }
-    .warn { color: #ff8a80; }
 
-    .status-card {
-      position: fixed; top: 56px; left: 50%; transform: translateX(-50%); z-index: 12;
-      width: min(92vw, 520px); background: rgba(10, 15, 26, 0.88);
-      border: 1px solid rgba(129, 212, 250, 0.35); border-radius: 16px; padding: 9px 13px;
+    .hud { position: fixed; top: 10px; left: 10px; right: 10px; display: flex; flex-wrap: wrap; gap: 6px; justify-content: space-between; pointer-events: none; z-index: 14; }
+    .pill { background: rgba(8,13,24,.85); border: 1px solid rgba(255,255,255,.16); padding: 6px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; display: flex; align-items: center; gap: 6px; }
+    .bar { width: 68px; height: 8px; background: rgba(255,255,255,.15); border-radius: 999px; overflow: hidden; }
+    .fill { height: 100%; width: 100%; background: linear-gradient(90deg,#00e5ff,#2979ff); }
+
+    .res { position: fixed; top: 52px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; pointer-events: none; z-index: 14; }
+    .tag { background: rgba(13,20,36,.88); border: 1px solid rgba(255,255,255,.14); padding: 4px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 800; }
+
+    #prompt {
+      position: fixed; left: 50%; bottom: 138px; transform: translateX(-50%);
+      background: rgba(5,10,20,.9); border: 1px solid rgba(0,229,255,.5);
+      padding: 7px 14px; border-radius: 12px; font-size: 13px; font-weight: 900;
+      pointer-events: none; z-index: 15; white-space: nowrap;
+    }
+
+    #joy-zone {
+      position: fixed; left: 18px; bottom: 18px; width: 122px; height: 122px;
+      border-radius: 50%; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.22);
+      z-index: 18;
+    }
+    #joy-knob {
+      position: absolute; left: 36px; top: 36px; width: 50px; height: 50px;
+      border-radius: 50%; background: rgba(0,229,255,.55); border: 2px solid #fff;
       pointer-events: none;
     }
-    .status-row { display: flex; justify-content: space-between; font-size: 12px; font-weight: 900; margin-bottom: 6px; }
-    .track { height: 10px; background: rgba(255,255,255,0.12); border-radius: 999px; overflow: hidden; }
-    .fill { height: 100%; width: 0%; background: linear-gradient(90deg, #4fc3f7, #ffd54f, #ff5252); transition: width 0.15s; }
 
-    .cargo-strip {
-      position: fixed; top: 118px; left: 50%; transform: translateX(-50%); z-index: 12;
-      display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; pointer-events: none;
+    .actions {
+      position: fixed; right: 14px; bottom: 18px; display: flex; flex-direction: column;
+      align-items: flex-end; gap: 8px; z-index: 18;
     }
-    .cargo-tag {
-      background: rgba(15, 23, 38, 0.88); border: 1px solid rgba(255,255,255,0.14);
-      padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 800;
-    }
+    .row { display: flex; gap: 8px; }
+    .btn { border: none; border-radius: 14px; color: #fff; font-weight: 900; padding: 11px 14px; font-size: 13px; cursor: pointer; box-shadow: 0 6px 18px rgba(0,0,0,.45); }
+    .btn:active { transform: scale(.94); }
+    #act-btn { background: linear-gradient(135deg,#00b0ff,#00695c); }
+    #shop-btn { background: linear-gradient(135deg,#ffb300,#ef6c00); color: #111; }
+    #mine-btn { width: 136px; height: 62px; font-size: 18px; background: linear-gradient(135deg,#ff6d00,#c62828); }
 
-    #toast {
-      position: fixed; top: 154px; left: 50%; transform: translateX(-50%); z-index: 14;
-      background: rgba(0,0,0,0.92); border: 1px solid rgba(255,255,255,0.2);
-      padding: 8px 16px; border-radius: 12px; font-size: 12.5px; font-weight: 800;
-      opacity: 0; transition: opacity 0.2s; white-space: nowrap; pointer-events: none;
-    }
-    #toast.show { opacity: 1; }
-
-    .bottom-ui {
-      position: fixed; left: 12px; right: 12px; bottom: 14px; z-index: 15;
-      display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; pointer-events: none;
-    }
-    .col { display: flex; flex-direction: column; gap: 8px; pointer-events: auto; }
-    .row { display: flex; gap: 7px; flex-wrap: wrap; }
-    .btn {
-      border: none; border-radius: 15px; color: #fff; font-weight: 900; cursor: pointer;
-      box-shadow: 0 8px 20px rgba(0,0,0,0.45);
-    }
-    .btn:active { transform: scale(0.95); }
-    #travel-btn { padding: 11px 14px; font-size: 13px; background: linear-gradient(135deg, #0288d1, #00acc1); }
-    #sell-btn { padding: 11px 13px; font-size: 13px; background: linear-gradient(135deg, #2e7d32, #00c853); }
-    #shop-btn { padding: 11px 14px; font-size: 13px; background: linear-gradient(135deg, #ffb300, #ef6c00); color: #111; }
-    #mine-btn { width: 152px; height: 66px; font-size: 18px; background: linear-gradient(135deg, #ff6d00, #d84315); }
-
-    .modal {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.84);
-      display: none; align-items: center; justify-content: center; z-index: 30; padding: 16px;
-    }
+    .modal { position: fixed; inset: 0; background: rgba(0,0,0,.84); display: none; align-items: center; justify-content: center; z-index: 30; padding: 16px; }
     .modal.open { display: flex; }
-    .card {
-      width: 100%; max-width: 450px; background: #101827; border: 1px solid rgba(255,255,255,0.16);
-      border-radius: 22px; padding: 18px; max-height: 86vh; overflow-y: auto; touch-action: pan-y;
-    }
-    .card h3 { margin: 0 0 12px; font-size: 18px; }
-    .row-item {
-      display: flex; justify-content: space-between; align-items: center; gap: 10px;
-      background: rgba(255,255,255,0.06); padding: 10px 12px; border-radius: 14px; margin-bottom: 8px;
-    }
-    .row-item button {
-      padding: 8px 12px; border-radius: 10px; border: none; font-weight: 900;
-      background: #ffd54f; color: #111; cursor: pointer; min-width: 96px;
-    }
-    .row-item button:disabled { opacity: 0.4; cursor: not-allowed; }
-    .btn-full {
-      width: 100%; padding: 12px; border-radius: 12px; border: none; font-weight: 900; cursor: pointer; margin-top: 8px;
-      background: linear-gradient(135deg, #00e5ff, #0277bd); color: #05101a; font-size: 15px;
-    }
-    .btn-close {
-      width: 100%; padding: 11px; border-radius: 12px; border: none; font-weight: 800; cursor: pointer; margin-top: 7px;
-      background: rgba(255,255,255,0.15); color: #fff;
-    }
+    .card { width: 100%; max-width: 430px; background: #101827; border: 1px solid rgba(255,255,255,.16); border-radius: 20px; padding: 16px; max-height: 85vh; overflow-y: auto; touch-action: pan-y; }
+    .item { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: rgba(255,255,255,.06); padding: 10px 12px; border-radius: 12px; margin-bottom: 8px; }
+    .item button { border: none; border-radius: 10px; padding: 8px 12px; font-weight: 900; background: #ffd54f; color: #111; cursor: pointer; }
+    .item button:disabled { opacity: .4; }
+    .full { width: 100%; border: none; border-radius: 12px; padding: 11px; font-weight: 900; background: #00e5ff; color: #05101a; cursor: pointer; margin-top: 8px; }
+    .close { width: 100%; border: none; border-radius: 12px; padding: 10px; font-weight: 800; background: rgba(255,255,255,.15); color: #fff; cursor: pointer; margin-top: 6px; }
   </style>
 </head>
 <body>
   <canvas id="c"></canvas>
+  <div id="crosshair"></div>
 
-  <div class="top-bar">
-    <div class="pill">📍 <span id="loc-val">المحطة</span></div>
-    <div class="pill">⏳ <span id="days-val">90</span> يوم</div>
-    <div class="pill">🫁 <div class="o2-wrap"><div id="o2-fill" class="o2-fill"></div></div> <span id="o2-val">100%</span></div>
-    <div class="pill">🪙 <span id="coins-val" class="gold">0</span></div>
-    <div class="pill">👥 <span id="players-val">—</span></div>
+  <div class="hud">
+    <div class="pill">📍 <span id="loc">المحطة</span></div>
+    <div class="pill">⏳ <span id="days">90</span> يوم</div>
+    <div class="pill">🫁 <div class="bar"><div id="o2bar" class="fill"></div></div> <span id="o2txt">100%</span></div>
+    <div class="pill">🪙 <span id="coins">0</span></div>
+    <div class="pill">👥 <span id="players">—</span></div>
   </div>
 
-  <div class="status-card">
-    <div class="status-row">
-      <span id="zone-title">المحطة الفضائية — جاهز للانطلاق</span>
-      <span id="prog-val">0% حفر</span>
+  <div class="res">
+    <div class="tag">⚙️ <span id="r-iron">0</span></div>
+    <div class="tag">🔩 <span id="r-ti">0</span></div>
+    <div class="tag">💎 <span id="r-cry">0</span></div>
+    <div class="tag">⚛️ <span id="r-core">0</span></div>
+  </div>
+
+  <div id="prompt">امشِ للمركبة للانطلاق للنيزك</div>
+
+  <div id="joy-zone"><div id="joy-knob"></div></div>
+
+  <div class="actions">
+    <div class="row">
+      <button id="act-btn" class="btn">⚡ تفاعل</button>
+      <button id="shop-btn" class="btn">🛒 متجر</button>
     </div>
-    <div class="track"><div id="prog-fill" class="fill"></div></div>
-  </div>
-
-  <div class="cargo-strip">
-    <div class="cargo-tag">⚙️ حديد: <span id="res-iron">0</span></div>
-    <div class="cargo-tag">🔩 تيتانيوم: <span id="res-ti">0</span></div>
-    <div class="cargo-tag">💎 كريستال: <span id="res-cry">0</span></div>
-    <div class="cargo-tag">⚛️ نواة: <span id="res-core">0</span></div>
-  </div>
-
-  <div id="toast"></div>
-
-  <div class="bottom-ui">
-    <div class="col">
-      <div class="row">
-        <button id="travel-btn" class="btn">🚀 انطلاق للنيزك</button>
-        <button id="sell-btn" class="btn">💰 بيع الموارد</button>
-        <button id="shop-btn" class="btn">🛒 المتجر والتطوير</button>
-      </div>
-    </div>
-    <button id="mine-btn" class="btn">⛏️ حفر وجمع</button>
+    <button id="mine-btn" class="btn">⛏️ حفر</button>
   </div>
 
   <div id="shop-modal" class="modal">
     <div class="card">
-      <h3>🛒 متجر المحطة والتطويرات</h3>
-      <div id="shop-items"></div>
-      <button id="close-shop" class="btn-close">إغلاق</button>
+      <h3 style="margin:0 0 10px">متجر المحطة</h3>
+      <div id="shop-list"></div>
+      <button id="close-shop" class="close">إغلاق</button>
     </div>
   </div>
 
   <div id="end-modal" class="modal">
-    <div class="card" style="text-align:center;">
-      <h3 id="end-title">انتهت المهمة</h3>
-      <p id="end-desc" style="opacity:.88; margin:0 0 12px;"></p>
-      <button id="restart-btn" class="btn-full">🔄 جولة جديدة (90 يوم)</button>
+    <div class="card" style="text-align:center">
+      <h3 id="end-title" style="margin:0 0 8px">انتهت الجولة</h3>
+      <p id="end-desc" style="opacity:.85;margin:0 0 10px"></p>
+      <button id="restart" class="full">إعادة (90 يوم)</button>
     </div>
   </div>
 
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
-      }
-    }
-  </script>
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
   <script type="module">
     import * as THREE from 'three';
 
-    // Medium difficulty, no save
-    const DAY_SECONDS = 4.0;
-    const O2_DRAIN_PER_SEC = 2.65;
-
-    let locationMode = 'station'; // 'station' | 'meteor'
-    let daysLeft = 90.0;
-    let o2 = 100.0, maxO2 = 100.0;
-    let coins = 0;
-    let drillLv = 1, tankLv = 1, magnetLv = 1, laserLv = 0, suitLv = 1;
-    let cargo = { iron: 0, ti: 0, cry: 0, core: 0 };
-    let meteorDepth = 0, meteorIndex = 1;
-    let ended = false;
-
-    const PRICES = { iron: 8, ti: 18, cry: 42, core: 95 };
-
-    const SHOP_DEFS = [
-      { key: 'drill', name: '⛏️ تطوير المثقاب', base: 45, mult: 1.6, desc: 'يزيد سرعة الحفر واستخراج الموارد' },
-      { key: 'tank', name: '🫁 خزان أكسجين أكبر', base: 50, mult: 1.55, desc: 'يرفع سعة الأكسجين القصوى (+25)' },
-      { key: 'magnet', name: '🧲 مغناطيس الجمع', base: 65, mult: 1.65, desc: 'يضاعف كمية الموارد المجمعة' },
-      { key: 'laser', name: '🔦 ليزر تعدين آلي', base: 140, mult: 1.85, desc: 'يفتت الصخور والموارد تلقائياً' },
-      { key: 'suit', name: '🛰️ بدلة فضاء متوسطة', base: 180, mult: 1.9, desc: 'تقلل استهلاك الأكسجين في النيزك' }
+    const EYE_H = 1.75;
+    let mode = 'station', days = 90, o2 = 100, maxO2 = 100, coins = 0, mNum = 1, ended = false;
+    let lv = { drill: 1, tank: 1, mag: 1, laser: 0, suit: 1 };
+    let bag = { iron: 0, ti: 0, cry: 0, core: 0 };
+    const price = { iron: 10, ti: 22, cry: 48, core: 110 };
+    const defs = [
+      { k: 'drill', n: '⛏️ مثقاب', b: 45, m: 1.6 },
+      { k: 'tank', n: '🫁 خزان أكسجين', b: 50, m: 1.55 },
+      { k: 'mag', n: '🧲 مغناطيس', b: 65, m: 1.65 },
+      { k: 'laser', n: '🔦 ليزر آلي', b: 140, m: 1.85 },
+      { k: 'suit', n: '🛰️ بدلة فضاء', b: 180, m: 1.9 }
     ];
 
-    function getLv(k) {
-      return k === 'drill' ? drillLv : k === 'tank' ? tankLv : k === 'magnet' ? magnetLv : k === 'laser' ? laserLv : suitLv;
-    }
-    function getCost(def) {
-      return Math.round(def.base * Math.pow(def.mult, getLv(def.key) - 1));
-    }
-    function buyUpgrade(def) {
-      const cost = getCost(def);
-      if (coins < cost) return;
-      coins -= cost;
-      if (def.key === 'drill') drillLv++;
-      else if (def.key === 'tank') { tankLv++; maxO2 += 25; o2 = maxO2; }
-      else if (def.key === 'magnet') magnetLv++;
-      else if (def.key === 'laser') laserLv++;
-      else if (def.key === 'suit') suitLv++;
-      updateHUD(); renderShop(); toast(`تم التطوير: ${def.name}`);
-    }
-
-    // Audio
-    let audioCtx = null, noiseBuf = null;
-    function unlockAudio() {
-      try {
-        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        if (audioCtx.state === 'suspended') audioCtx.resume();
-        if (!noiseBuf && audioCtx) {
-          noiseBuf = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.9, audioCtx.sampleRate);
-          const ch = noiseBuf.getChannelData(0);
-          for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
-        }
-      } catch (_) {}
-    }
-    function playSfx(freq = 320, dur = 0.14, gainPeak = 0.25) {
-      if (!audioCtx || !noiseBuf) return;
-      const t = audioCtx.currentTime;
-      const src = audioCtx.createBufferSource(); src.buffer = noiseBuf;
-      const flt = audioCtx.createBiquadFilter(); flt.type = 'bandpass'; flt.frequency.setValueAtTime(freq, t);
-      const g = audioCtx.createGain();
-      g.gain.setValueAtTime(0.001, t); g.gain.linearRampToValueAtTime(gainPeak, t + 0.01);
-      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-      src.connect(flt); flt.connect(g); g.connect(audioCtx.destination);
-      src.start(t); src.stop(t + dur + 0.02);
-    }
-
-    // 3D Scene
     const canvas = document.getElementById('c');
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.8));
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.22;
-
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.8));
+    renderer.setSize(innerWidth, innerHeight);
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x070c18, 0.0055);
-    const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 320);
+    scene.fog = new THREE.FogExp2(0x050914, 0.015);
+    const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.1, 220);
+    camera.rotation.order = 'YXZ';
 
-    scene.add(new THREE.HemisphereLight(0x90caf9, 0x263238, 1.15));
-    const sun = new THREE.DirectionalLight(0xfff3e0, 2.3);
-    sun.position.set(24, 22, 18);
+    scene.add(new THREE.HemisphereLight(0x90caf9, 0x263238, 1.25));
+    const sun = new THREE.DirectionalLight(0xfff3e0, 2.2);
+    sun.position.set(25, 35, 20);
     scene.add(sun);
 
     // Stars
-    const starVerts = [];
-    for (let i = 0; i < 1500; i++) {
-      const r = 120 + Math.random() * 90;
-      const th = Math.random() * Math.PI * 2;
-      const ph = Math.acos(2 * Math.random() - 1);
-      starVerts.push(r * Math.sin(ph) * Math.cos(th), r * Math.cos(ph), r * Math.sin(ph) * Math.sin(th));
+    const sv = [];
+    for (let i = 0; i < 1100; i++) {
+      const r = 100 + Math.random() * 70, t = Math.random() * 6.28, p = Math.acos(2 * Math.random() - 1);
+      sv.push(r * Math.sin(p) * Math.cos(t), r * Math.cos(p), r * Math.sin(p) * Math.sin(t));
     }
-    const starGeo = new THREE.BufferGeometry();
-    starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starVerts, 3));
-    scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xdbeafe, size: 0.7 })));
+    const sg = new THREE.BufferGeometry();
+    sg.setAttribute('position', new THREE.Float32BufferAttribute(sv, 3));
+    scene.add(new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xe3f2fd, size: 0.9 })));
 
-    // Station Group
-    const stationGroup = new THREE.Group();
-    const deck = new THREE.Mesh(new THREE.CylinderGeometry(11, 12, 1.2, 24), new THREE.MeshStandardMaterial({ color: 0x37474f, metalness: 0.65, roughness: 0.35 }));
-    deck.position.y = -3.8;
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(9.2, 0.35, 12, 36), new THREE.MeshStandardMaterial({ color: 0x00e5ff, emissive: 0x0277bd, emissiveIntensity: 0.9 }));
-    ring.rotation.x = Math.PI / 2; ring.position.y = -3.1;
-    const tower = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 2.2, 8.5, 10), new THREE.MeshStandardMaterial({ color: 0x546e7a, metalness: 0.6, roughness: 0.4 }));
-    tower.position.set(-5.5, 0.5, -4.5);
-    const dome = new THREE.Mesh(new THREE.SphereGeometry(3.2, 20, 14, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x81d4fa, transparent: true, opacity: 0.35, roughness: 0.1 }));
-    dome.position.set(4.5, -3.2, -3.0);
-    stationGroup.add(deck, ring, tower, dome);
-    scene.add(stationGroup);
+    // --- STATION ---
+    const station = new THREE.Group();
+    const floor = new THREE.Mesh(new THREE.CylinderGeometry(18, 18, 0.6, 32), new THREE.MeshStandardMaterial({ color: 0x263238, metalness: 0.55, roughness: 0.45 }));
+    floor.position.y = -0.3;
+    const grid = new THREE.GridHelper(34, 18, 0x00e5ff, 0x37474f);
+    grid.position.y = 0.02;
+    const wallRing = new THREE.Mesh(new THREE.TorusGeometry(17.5, 0.45, 10, 48), new THREE.MeshStandardMaterial({ color: 0x546e7a, metalness: 0.6 }));
+    wallRing.rotation.x = Math.PI / 2; wallRing.position.y = 2.6;
 
-    // Meteor Group (realistic slate/basalt rock + orbiting resource nodes)
-    const meteorGroup = new THREE.Group();
-    meteorGroup.position.set(0, 1.2, 0);
-    meteorGroup.visible = false;
-    scene.add(meteorGroup);
-
-    const rockGeo = new THREE.DodecahedronGeometry(4.8, 2);
-    const rPos = rockGeo.attributes.position;
-    for (let i = 0; i < rPos.count; i++) {
-      const v = new THREE.Vector3().fromBufferAttribute(rPos, i);
-      const n = 0.8 + 0.28 * Math.sin(v.x * 1.7 + v.z * 1.9) * Math.cos(v.y * 2.1);
-      v.multiplyScalar(n);
-      rPos.setXYZ(i, v.x, v.y, v.z);
+    function makeShip() {
+      const g = new THREE.Group();
+      const hull = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 2.4, 3.4, 12), new THREE.MeshStandardMaterial({ color: 0xe0f7fa, metalness: 0.7, roughness: 0.25 }));
+      hull.position.y = 1.8;
+      const nose = new THREE.Mesh(new THREE.ConeGeometry(1.7, 2.4, 12), new THREE.MeshStandardMaterial({ color: 0x0288d1, metalness: 0.6 }));
+      nose.position.y = 4.7;
+      const pad = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.6, 0.2, 24), new THREE.MeshStandardMaterial({ color: 0x00e5ff, emissive: 0x00838f, emissiveIntensity: 0.8 }));
+      pad.position.y = 0.1;
+      g.add(hull, nose, pad);
+      return g;
     }
-    rockGeo.computeVertexNormals();
-    const rockMesh = new THREE.Mesh(rockGeo, new THREE.MeshStandardMaterial({ color: 0x455a64, roughness: 0.92, metalness: 0.15 }));
-    meteorGroup.add(rockMesh);
+    const stationShip = makeShip();
+    stationShip.position.set(0, 0, -9);
 
-    const nodes = [];
-    const nodeTypes = [
-      { key: 'iron', color: 0x90a4ae, scale: 0.42 },
-      { key: 'ti', color: 0x4dd0e1, scale: 0.46 },
-      { key: 'cry', color: 0xba68c8, scale: 0.5 },
-      { key: 'core', color: 0xffd54f, scale: 0.56 }
+    const sellPad = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.3, 0.25, 20), new THREE.MeshStandardMaterial({ color: 0x00c853, emissive: 0x1b5e20, emissiveIntensity: 0.8 }));
+    sellPad.position.set(7.5, 0.12, 3);
+
+    const shopPad = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.3, 0.25, 20), new THREE.MeshStandardMaterial({ color: 0xffb300, emissive: 0xe65100, emissiveIntensity: 0.8 }));
+    shopPad.position.set(-7.5, 0.12, 3);
+
+    station.add(floor, grid, wallRing, stationShip, sellPad, shopPad);
+    scene.add(station);
+
+    // --- METEOR / MOON SURFACE ---
+    const meteor = new THREE.Group();
+    meteor.visible = false;
+
+    const groundGeo = new THREE.PlaneGeometry(90, 90, 48, 48);
+    groundGeo.rotateX(-Math.PI / 2);
+    const gp = groundGeo.attributes.position;
+    for (let i = 0; i < gp.count; i++) {
+      const x = gp.getX(i), z = gp.getZ(i);
+      const d = Math.hypot(x, z);
+      const h = d < 6 ? 0 : (Math.sin(x * 0.22) * Math.cos(z * 0.22) * 1.15 + Math.cos(d * 0.45) * 0.45);
+      gp.setY(i, h);
+    }
+    groundGeo.computeVertexNormals();
+    const ground = new THREE.Mesh(groundGeo, new THREE.MeshStandardMaterial({ color: 0x455a64, roughness: 0.95 }));
+    meteor.add(ground);
+
+    const meteorShip = makeShip();
+    meteorShip.position.set(0, 0, -6);
+    meteor.add(meteorShip);
+
+    const ores = [];
+    const oreTypes = [
+      ['iron', 0x90a4ae, 10],
+      ['ti', 0x4dd0e1, 22],
+      ['cry', 0xba68c8, 48],
+      ['core', 0xffd54f, 110]
     ];
-    for (let i = 0; i < 16; i++) {
-      const t = nodeTypes[i % nodeTypes.length];
-      const m = new THREE.Mesh(new THREE.OctahedronGeometry(t.scale, 0), new THREE.MeshStandardMaterial({ color: t.color, emissive: t.color, emissiveIntensity: 0.45, roughness: 0.25 }));
-      const ang = (i / 16) * Math.PI * 2;
-      const rad = 6.2 + (i % 3) * 1.1;
-      m.position.set(Math.cos(ang) * rad, (Math.random() - 0.5) * 4.2, Math.sin(ang) * rad);
-      meteorGroup.add(m);
-      nodes.push({ mesh: m, key: t.key, angle: ang, rad, yOff: m.position.y, hp: 30 });
-    }
-
-    // Particles
-    const sparks = [];
-    function spawnSparks(pos, color = 0x4dd0e1, n = 8) {
-      for (let i = 0; i < n; i++) {
-        const m = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.24, 0.24), new THREE.MeshBasicMaterial({ color }));
-        m.position.copy(pos);
-        scene.add(m);
-        sparks.push({ mesh: m, vel: new THREE.Vector3((Math.random()-0.5)*14, 2 + Math.random()*8, (Math.random()-0.5)*14), life: 0.65 });
+    function spawnOres() {
+      ores.forEach(o => meteor.remove(o.mesh));
+      ores.length = 0;
+      for (let i = 0; i < 18; i++) {
+        const [k, col, val] = oreTypes[i % 4];
+        const ang = (i / 18) * Math.PI * 2 + Math.random() * 0.25;
+        const rad = 9 + Math.random() * 19;
+        const x = Math.cos(ang) * rad, z = Math.sin(ang) * rad;
+        const mesh = new THREE.Mesh(new THREE.DodecahedronGeometry(1.15 + (i % 3) * 0.35, 0), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.22, roughness: 0.75 }));
+        mesh.position.set(x, 0.7, z);
+        meteor.add(mesh);
+        ores.push({ mesh, k, val, hp: 35 + mNum * 12, maxHp: 35 + mNum * 12 });
       }
     }
+    spawnOres();
+    scene.add(meteor);
 
-    // UI helpers
-    const toastEl = document.getElementById('toast');
-    let toastTimer = null;
-    function toast(msg) {
-      toastEl.textContent = msg; toastEl.classList.add('show');
-      clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2100);
+    // Mining laser visual
+    const beamGeo = new THREE.CylinderGeometry(0.08, 0.08, 1, 6);
+    beamGeo.translate(0, 0.5, 0);
+    beamGeo.rotateX(Math.PI / 2);
+    const beam = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color: 0x00e5ff }));
+    beam.visible = false;
+    scene.add(beam);
+
+    // First-person state
+    const playerPos = new THREE.Vector3(0, EYE_H, 6);
+    let yaw = 0, pitch = 0, beamTimer = 0;
+
+    // Input: Keyboard + Joystick + Drag look
+    const keys = {};
+    addEventListener('keydown', e => keys[e.code] = true);
+    addEventListener('keyup', e => keys[e.code] = false);
+
+    let joyId = null, joyVec = { x: 0, y: 0 };
+    const joyZone = document.getElementById('joy-zone');
+    const joyKnob = document.getElementById('joy-knob');
+    joyZone.addEventListener('pointerdown', e => { joyId = e.pointerId; updateJoy(e); });
+    addEventListener('pointermove', e => {
+      if (e.pointerId === joyId) { updateJoy(e); return; }
+      if (e.pointerId === lookId && !document.querySelector('.modal.open')) {
+        yaw -= (e.clientX - lastX) * 0.0065;
+        pitch = Math.max(-1.1, Math.min(1.1, pitch - (e.clientY - lastY) * 0.0065));
+        lastX = e.clientX; lastY = e.clientY;
+      }
+    });
+    function releasePointer(e) {
+      if (e.pointerId === joyId) { joyId = null; joyVec = { x: 0, y: 0 }; joyKnob.style.transform = 'translate(0,0)'; }
+      if (e.pointerId === lookId) lookId = null;
+    }
+    addEventListener('pointerup', releasePointer);
+    addEventListener('pointercancel', releasePointer);
+
+    let lookId = null, lastX = 0, lastY = 0;
+    canvas.addEventListener('pointerdown', e => {
+      if (document.querySelector('.modal.open')) return;
+      if (document.pointerLockElement !== canvas && matchMedia('(pointer:fine)').matches) canvas.requestPointerLock?.();
+      lookId = e.pointerId; lastX = e.clientX; lastY = e.clientY;
+    });
+    addEventListener('mousemove', e => {
+      if (document.pointerLockElement === canvas) {
+        yaw -= e.movementX * 0.0028;
+        pitch = Math.max(-1.1, Math.min(1.1, pitch - e.movementY * 0.0028));
+      }
+    });
+
+    function updateJoy(e) {
+      const r = joyZone.getBoundingClientRect();
+      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      let dx = e.clientX - cx, dy = e.clientY - cy;
+      const maxR = 42, len = Math.hypot(dx, dy);
+      if (len > maxR) { dx = dx / len * maxR; dy = dy / len * maxR; }
+      joyKnob.style.transform = `translate(${dx}px,${dy}px)`;
+      joyVec.x = dx / maxR; joyVec.y = dy / maxR;
     }
 
-    function updateHUD() {
-      document.getElementById('loc-val').textContent = locationMode === 'station' ? 'المحطة' : `النيزك #${meteorIndex}`;
-      document.getElementById('days-val').textContent = Math.max(0, Math.ceil(daysLeft));
-      const o2Pct = Math.max(0, Math.min(100, (o2 / maxO2) * 100));
-      document.getElementById('o2-fill').style.width = `${o2Pct}%`;
-      document.getElementById('o2-val').textContent = `${Math.round(o2Pct)}%`;
-      document.getElementById('coins-val').textContent = coins.toLocaleString('ar-SA');
-      document.getElementById('res-iron').textContent = cargo.iron;
-      document.getElementById('res-ti').textContent = cargo.ti;
-      document.getElementById('res-cry').textContent = cargo.cry;
-      document.getElementById('res-core').textContent = cargo.core;
-
-      const pct = Math.min(100, Math.round(meteorDepth));
-      document.getElementById('prog-val').textContent = `${pct}% حفر`;
-      document.getElementById('prog-fill').style.width = `${pct}%`;
-      document.getElementById('zone-title').textContent = locationMode === 'station'
-        ? 'المحطة — الأكسجين ممتلئ، بع الموارد أو طوّر معداتك'
-        : 'على سطح النيزك — اجمع الموارد قبل انتهاء الأكسجين!';
-      document.getElementById('travel-btn').textContent = locationMode === 'station' ? '🚀 انطلاق للنيزك' : '🛸 رجوع للمحطة';
+    function nearestOre() {
+      let best = null, bestD = 7.5;
+      for (const o of ores) {
+        const d = Math.hypot(o.mesh.position.x - playerPos.x, o.mesh.position.z - playerPos.z);
+        if (d < bestD) { bestD = d; best = o; }
+      }
+      return best;
     }
 
-    function sellCargo() {
-      const total = cargo.iron * PRICES.iron + cargo.ti * PRICES.ti + cargo.cry * PRICES.cry + cargo.core * PRICES.core;
-      if (total <= 0) { toast('ما عندك موارد للبيع'); return; }
+    function sellBag() {
+      const total = bag.iron * price.iron + bag.ti * price.ti + bag.cry * price.cry + bag.core * price.core;
+      if (!total) return;
       coins += total;
-      cargo = { iron: 0, ti: 0, cry: 0, core: 0 };
-      playSfx(950, 0.16, 0.25);
-      updateHUD();
-      toast(`تم بيع الموارد مقابل ${total} عملة!`);
+      bag = { iron: 0, ti: 0, cry: 0, core: 0 };
+      hud();
     }
 
-    function toggleLocation() {
+    function travel() {
       if (ended) return;
-      if (locationMode === 'station') {
-        locationMode = 'meteor';
-        stationGroup.visible = false;
-        meteorGroup.visible = true;
-        playSfx(220, 0.4, 0.35);
-        toast('🚀 وصلت للنيزك! احفر واجمع الموارد');
+      if (mode === 'station') {
+        mode = 'meteor'; station.visible = false; meteor.visible = true;
+        playerPos.set(0, EYE_H, -1.5); yaw = 0; pitch = 0;
       } else {
-        locationMode = 'station';
-        stationGroup.visible = true;
-        meteorGroup.visible = false;
-        o2 = maxO2;
-        sellCargo();
-        toast('🛸 رجعت للمحطة وتعبّى الأكسجين');
+        mode = 'station'; station.visible = true; meteor.visible = false;
+        o2 = maxO2; sellBag();
+        playerPos.set(0, EYE_H, -4.5); yaw = 0; pitch = 0;
       }
-      updateHUD();
+      hud();
     }
 
-    function mineAction(isAuto = false) {
+    function mineTarget(target, mult = 1) {
+      if (!target || mode !== 'meteor' || ended) return;
+      const dmg = (14 + lv.drill * 11) * mult;
+      target.hp -= dmg;
+      beam.visible = true;
+      beam.position.set(playerPos.x, playerPos.y - 0.35, playerPos.z);
+      beam.lookAt(target.mesh.position);
+      beam.scale.set(1, 1, playerPos.distanceTo(target.mesh.position));
+      beamTimer = 0.14;
+
+      if (target.hp <= 0) {
+        const gain = lv.mag;
+        bag[target.k] += gain;
+        const ang = Math.random() * Math.PI * 2, rad = 10 + Math.random() * 18;
+        target.mesh.position.set(Math.cos(ang) * rad, 0.7, Math.sin(ang) * rad);
+        target.hp = target.maxHp;
+        if (ores.every(o => o.hp === o.maxHp)) { mNum++; coins += 150 * mNum; }
+      }
+      hud();
+    }
+
+    function interact() {
       if (ended) return;
-      if (locationMode === 'station') { toast('انطلق للنيزك أولاً عشان تحفر وتجمع'); return; }
-      unlockAudio();
-      const power = drillLv * 1.65;
-      meteorDepth += power * (isAuto ? 0.35 : 1.0);
-
-      const gainMult = magnetLv;
-      const pick = nodes[Math.floor(Math.random() * nodes.length)];
-      const roll = Math.random() + (meteorDepth / 180);
-      if (roll > 1.35) cargo.core += gainMult;
-      else if (roll > 0.92) cargo.cry += gainMult;
-      else if (roll > 0.5) cargo.ti += gainMult;
-      else cargo.iron += gainMult;
-
-      spawnSparks(pick.mesh.position, pick.mesh.material.color.getHex(), isAuto ? 3 : 7);
-      if (!isAuto) playSfx(420 + Math.random() * 240, 0.12, 0.22);
-
-      if (meteorDepth >= 100) {
-        meteorDepth = 0;
-        meteorIndex++;
-        coins += 120 * meteorIndex;
-        playSfx(740, 0.35, 0.35);
-        toast(`☄️ اكتمل النيزك! مكافأة ${120 * meteorIndex} عملة`);
+      if (mode === 'station') {
+        if (Math.hypot(playerPos.x - stationShip.position.x, playerPos.z - stationShip.position.z) < 5.5) travel();
+        else if (Math.hypot(playerPos.x - sellPad.position.x, playerPos.z - sellPad.position.z) < 4.5) sellBag();
+        else if (Math.hypot(playerPos.x - shopPad.position.x, playerPos.z - shopPad.position.z) < 4.5) openShop();
+      } else {
+        if (Math.hypot(playerPos.x - meteorShip.position.x, playerPos.z - meteorShip.position.z) < 5.5) travel();
+        else mineTarget(nearestOre(), 1);
       }
-      updateHUD();
     }
 
-    function renderShop() {
-      const box = document.getElementById('shop-items'); box.innerHTML = '';
-      SHOP_DEFS.forEach(def => {
-        const lv = getLv(def.key), cost = getCost(def);
-        const item = document.createElement('div'); item.className = 'row-item';
-        item.innerHTML = `<div><strong>${def.name} <span style="opacity:.7">Lv.${lv}</span></strong><div style="font-size:11.5px;opacity:.75">${def.desc}</div></div>`;
-        const b = document.createElement('button');
-        b.textContent = `🪙 ${cost}`;
-        b.disabled = coins < cost;
-        b.onclick = () => buyUpgrade(def);
-        item.appendChild(b); box.appendChild(item);
+    function openShop() {
+      const box = document.getElementById('shop-list'); box.innerHTML = '';
+      defs.forEach(d => {
+        const c = Math.round(d.b * Math.pow(d.m, lv[d.k] - 1));
+        const row = document.createElement('div'); row.className = 'item';
+        row.innerHTML = `<div><strong>${d.n} Lv.${lv[d.k]}</strong></div>`;
+        const b = document.createElement('button'); b.textContent = `🪙 ${c}`; b.disabled = coins < c;
+        b.onclick = () => { coins -= c; lv[d.k]++; if (d.k === 'tank') { maxO2 += 25; o2 = maxO2; } hud(); openShop(); };
+        row.appendChild(b); box.appendChild(row);
       });
+      document.getElementById('shop-modal').classList.add('open');
     }
 
-    function endGame(reason) {
-      if (ended) return;
-      ended = true;
-      document.getElementById('end-title').textContent = reason;
-      document.getElementById('end-desc').textContent = `جمعت ${coins} عملة ووصلت للنيزك #${meteorIndex}.`;
+    function endGame(msg) {
+      if (ended) return; ended = true;
+      document.getElementById('end-title').textContent = msg;
+      document.getElementById('end-desc').textContent = `العملات: ${coins} • النيزك: #${mNum}`;
       document.getElementById('end-modal').classList.add('open');
     }
 
-    document.getElementById('travel-btn').onclick = toggleLocation;
-    document.getElementById('sell-btn').onclick = sellCargo;
-    document.getElementById('mine-btn').addEventListener('pointerdown', (e) => { e.preventDefault(); mineAction(false); });
-    document.getElementById('shop-btn').onclick = () => { renderShop(); document.getElementById('shop-modal').classList.add('open'); };
-    document.getElementById('close-shop').onclick = () => document.getElementById('shop-modal').classList.remove('open');
-    document.getElementById('restart-btn').onclick = () => {
-      locationMode = 'station'; daysLeft = 90.0; maxO2 = 100.0; o2 = 100.0; coins = 0;
-      drillLv = 1; tankLv = 1; magnetLv = 1; laserLv = 0; suitLv = 1;
-      cargo = { iron: 0, ti: 0, cry: 0, core: 0 }; meteorDepth = 0; meteorIndex = 1; ended = false;
-      stationGroup.visible = true; meteorGroup.visible = false;
-      document.getElementById('end-modal').classList.remove('open');
-      updateHUD();
-    };
-
-    // Session-only player counter
-    async function loadCounter() {
-      const el = document.getElementById('players-val');
-      const key = 'uday_station_90d_v1';
-      const flag = 'uday_station_counted';
-      const ep = sessionStorage.getItem(flag) ? 'get' : 'hit';
-      try {
-        const r = await fetch(`https://countapi.mileshilliard.com/api/v1/${ep}/${key}`, { cache: 'no-store' });
-        if (!r.ok) throw 0;
-        const d = await r.json();
-        sessionStorage.setItem(flag, '1');
-        el.textContent = Number(d.value).toLocaleString('ar-SA');
-      } catch (_) { el.textContent = '1'; }
+    function hud() {
+      document.getElementById('loc').textContent = mode === 'station' ? 'المحطة' : `النيزك #${mNum}`;
+      document.getElementById('days').textContent = Math.max(0, Math.ceil(days));
+      const p = Math.max(0, Math.min(100, (o2 / maxO2) * 100));
+      document.getElementById('o2bar').style.width = p + '%';
+      document.getElementById('o2txt').textContent = Math.round(p) + '%';
+      document.getElementById('coins').textContent = coins;
+      document.getElementById('r-iron').textContent = bag.iron;
+      document.getElementById('r-ti').textContent = bag.ti;
+      document.getElementById('r-cry').textContent = bag.cry;
+      document.getElementById('r-core').textContent = bag.core;
     }
 
-    let prev = performance.now(), camAngle = 0.5, laserAcc = 0;
+    document.getElementById('act-btn').onclick = interact;
+    document.getElementById('mine-btn').addEventListener('pointerdown', e => { e.preventDefault(); mineTarget(nearestOre(), 1.15); });
+    document.getElementById('shop-btn').onclick = openShop;
+    document.getElementById('close-shop').onclick = () => document.getElementById('shop-modal').classList.remove('open');
+    document.getElementById('restart').onclick = () => {
+      mode = 'station'; station.visible = true; meteor.visible = false;
+      days = 90; maxO2 = 100; o2 = 100; coins = 0; mNum = 1; ended = false;
+      lv = { drill: 1, tank: 1, mag: 1, laser: 0, suit: 1 };
+      bag = { iron: 0, ti: 0, cry: 0, core: 0 };
+      playerPos.set(0, EYE_H, 6); yaw = 0; pitch = 0;
+      spawnOres();
+      document.getElementById('end-modal').classList.remove('open');
+      hud();
+    };
+    addEventListener('keydown', e => { if (e.code === 'KeyE') interact(); if (e.code === 'Space') mineTarget(nearestOre(), 1.15); });
+
+    (async () => {
+      const el = document.getElementById('players');
+      try {
+        const ep = sessionStorage.getItem('m90fps') ? 'get' : 'hit';
+        const r = await fetch(`https://countapi.mileshilliard.com/api/v1/${ep}/uday_m90_fps`, { cache: 'no-store' });
+        const d = await r.json(); sessionStorage.setItem('m90fps', '1'); el.textContent = d.value;
+      } catch { el.textContent = '1'; }
+    })();
+
+    let prev = performance.now(), laserAcc = 0;
     function loop(now) {
       requestAnimationFrame(loop);
       const dt = Math.min((now - prev) / 1000, 0.05); prev = now;
 
-      if (!ended) {
-        daysLeft -= dt / DAY_SECONDS;
-        if (daysLeft <= 0) endGame('انتهت مهلة الـ 90 يوم!');
+      if (!ended && !document.querySelector('.modal.open')) {
+        days -= dt / 4.2;
+        if (days <= 0) endGame('انتهت الـ 90 يوم');
 
-        if (locationMode === 'meteor') {
-          const suitFactor = Math.max(0.45, 1 - (suitLv - 1) * 0.09);
-          o2 -= O2_DRAIN_PER_SEC * suitFactor * dt;
-          if (o2 <= 0) endGame('نفد الأكسجين على سطح النيزك!');
+        let moveF = -joyVec.y, moveR = joyVec.x;
+        if (keys['KeyW'] || keys['ArrowUp']) moveF += 1;
+        if (keys['KeyS'] || keys['ArrowDown']) moveF -= 1;
+        if (keys['KeyD'] || keys['ArrowRight']) moveR += 1;
+        if (keys['KeyA'] || keys['ArrowLeft']) moveR -= 1;
 
-          if (laserLv > 0) {
-            laserAcc += dt * (0.8 + laserLv * 0.55);
-            if (laserAcc >= 1) { laserAcc -= 1; mineAction(true); }
+        const speed = 7.5;
+        const fwdX = -Math.sin(yaw), fwdZ = -Math.cos(yaw);
+        const rightX = Math.cos(yaw), rightZ = -Math.sin(yaw);
+        playerPos.x += (fwdX * moveF + rightX * moveR) * speed * dt;
+        playerPos.z += (fwdZ * moveF + rightZ * moveR) * speed * dt;
+
+        const maxR = mode === 'station' ? 15.5 : 34;
+        const rLen = Math.hypot(playerPos.x, playerPos.z);
+        if (rLen > maxR) { playerPos.x = playerPos.x / rLen * maxR; playerPos.z = playerPos.z / rLen * maxR; }
+
+        if (mode === 'meteor') {
+          o2 -= 2.4 * Math.max(0.45, 1 - (lv.suit - 1) * 0.09) * dt;
+          if (o2 <= 0) endGame('نفد الأكسجين');
+          if (lv.laser > 0) {
+            laserAcc += dt * (0.6 + lv.laser * 0.45);
+            if (laserAcc >= 1) { laserAcc--; mineTarget(nearestOre(), 0.75); }
           }
         }
-        updateHUD();
+        hud();
       }
 
-      camAngle += dt * 0.16;
-      camera.position.set(Math.sin(camAngle) * 15.5, 4.8, Math.cos(camAngle) * 15.5);
-      camera.lookAt(0, 0.5, 0);
-
-      rockMesh.rotation.y += dt * 0.25;
-      nodes.forEach(n => {
-        n.angle += dt * 0.55;
-        n.mesh.position.set(Math.cos(n.angle) * n.rad, n.yOff + Math.sin(n.angle * 2) * 0.5, Math.sin(n.angle) * n.rad);
-      });
-
-      for (let i = sparks.length - 1; i >= 0; i--) {
-        const s = sparks[i]; s.life -= dt;
-        if (s.life <= 0) { scene.remove(s.mesh); sparks.splice(i, 1); continue; }
-        s.vel.y -= 15 * dt;
-        s.mesh.position.addScaledVector(s.vel, dt);
-        s.mesh.scale.setScalar(Math.max(0.01, s.life));
+      const promptEl = document.getElementById('prompt');
+      if (mode === 'station') {
+        if (Math.hypot(playerPos.x - stationShip.position.x, playerPos.z - stationShip.position.z) < 5.5) promptEl.textContent = 'اضغط «تفاعل» لركوب المركبة للنيزك';
+        else if (Math.hypot(playerPos.x - sellPad.position.x, playerPos.z - sellPad.position.z) < 4.5) promptEl.textContent = 'اضغط «تفاعل» لبيع الموارد';
+        else if (Math.hypot(playerPos.x - shopPad.position.x, playerPos.z - shopPad.position.z) < 4.5) promptEl.textContent = 'اضغط «تفاعل» لفتح المتجر';
+        else promptEl.textContent = 'امشِ للمركبة (أمامك) أو المتجر/البيع';
+      } else {
+        const near = nearestOre();
+        if (Math.hypot(playerPos.x - meteorShip.position.x, playerPos.z - meteorShip.position.z) < 5.5) promptEl.textContent = 'اضغط «تفاعل» للرجوع للمحطة';
+        else if (near) promptEl.textContent = 'اضغط «حفر» لاستخراج الصخرة';
+        else promptEl.textContent = 'امشِ بين الصخور للحفر أو ارجع للمركبة';
       }
 
+      if (beamTimer > 0) { beamTimer -= dt; if (beamTimer <= 0) beam.visible = false; }
+
+      camera.position.copy(playerPos);
+      camera.rotation.y = yaw;
+      camera.rotation.x = pitch;
+
+      ores.forEach(o => { o.mesh.rotation.y += dt * 0.4; });
       renderer.render(scene, camera);
     }
 
-    window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
+    addEventListener('resize', () => {
+      camera.aspect = innerWidth / innerHeight;
       camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setSize(innerWidth, innerHeight);
     });
-
-    loadCounter();
-    updateHUD();
+    hud();
     requestAnimationFrame(loop);
   </script>
 </body>
