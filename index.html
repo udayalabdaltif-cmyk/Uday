@@ -1,254 +1,627 @@
 
 <!DOCTYPE html>
-<html lang="ar">
+<html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>ASTEROID MINER</title>
+
 <style>
-*{box-sizing:border-box}
-body{margin:0;overflow:hidden;background:#020611;color:white;font-family:Arial}
-canvas{display:block}
-#hud{position:absolute;top:12px;right:12px;background:#07182be8;padding:12px;border:1px solid #238ac0;border-radius:12px;z-index:3;font-size:14px}
-#menu{position:absolute;inset:0;background:#020611eF;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:5;text-align:center;padding:20px}
-h1{color:#52d5ff;text-shadow:0 0 20px #0088ff}
-button{border:1px solid #39bfff;background:#087aa8;color:white;padding:13px 18px;border-radius:10px;font-size:16px;touch-action:none}
-#controls{position:absolute;bottom:18px;left:12px;right:12px;display:flex;justify-content:space-between;z-index:4;pointer-events:none}
-.pad{display:flex;gap:8px;pointer-events:auto}
-#controls button{width:57px;height:57px;padding:0;font-size:23px;background:#092b43dd}
-#mine{background:#a05a13}
-#shop{position:absolute;top:115px;right:12px;z-index:4}
-#shopPanel{display:none;position:absolute;inset:20%;background:#07182bf5;border:1px solid #39bfff;border-radius:15px;padding:20px;z-index:8;text-align:center}
+* {
+  box-sizing:border-box;
+  -webkit-tap-highlight-color:transparent;
+  user-select:none;
+  -webkit-user-select:none;
+}
+
+html,body {
+  margin:0;
+  width:100%;
+  height:100%;
+  overflow:hidden;
+  background:#020612;
+  touch-action:none;
+  overscroll-behavior:none;
+  font-family:Arial,sans-serif;
+}
+
+canvas {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  display:block;
+  touch-action:none;
+}
+
+#hud {
+  position:absolute;
+  top:env(safe-area-inset-top,12px);
+  right:10px;
+  z-index:3;
+  background:#07182be8;
+  border:1px solid #328fc0;
+  border-radius:13px;
+  padding:10px 13px;
+  color:white;
+  min-width:150px;
+  font-size:13px;
+  pointer-events:none;
+}
+
+#hud h3 {
+  margin:0 0 8px;
+  color:#67d5ff;
+  font-size:16px;
+}
+
+.stat {
+  margin:6px 0;
+}
+
+#shopBtn {
+  position:absolute;
+  top:190px;
+  right:10px;
+  z-index:4;
+}
+
+button {
+  color:white;
+  background:#102e49;
+  border:1px solid #55c5ff;
+  border-radius:12px;
+  padding:12px 17px;
+  font-size:15px;
+  touch-action:none;
+}
+
+button:active {
+  background:#2478a5;
+}
+
+#joystick {
+  position:absolute;
+  bottom:calc(25px + env(safe-area-inset-bottom));
+  left:20px;
+  width:145px;
+  height:145px;
+  border-radius:50%;
+  background:radial-gradient(circle,#183b57,#091a2c);
+  border:3px solid #4eb8ec;
+  box-shadow:0 0 25px #087bb344;
+  z-index:5;
+  touch-action:none;
+}
+
+#stick {
+  position:absolute;
+  width:58px;
+  height:58px;
+  left:40px;
+  top:40px;
+  border-radius:50%;
+  background:linear-gradient(145deg,#8adfff,#2079b5);
+  border:2px solid white;
+  box-shadow:0 3px 12px #0009;
+  pointer-events:none;
+}
+
+#mineBtn {
+  position:absolute;
+  bottom:calc(48px + env(safe-area-inset-bottom));
+  right:24px;
+  width:88px;
+  height:88px;
+  border-radius:50%;
+  background:radial-gradient(circle,#a86c26,#5b310e);
+  border:3px solid #ffc56a;
+  font-size:34px;
+  z-index:5;
+}
+
+#shopPanel,#startScreen,#endScreen {
+  position:absolute;
+  inset:0;
+  z-index:10;
+  background:#020713ed;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-direction:column;
+  color:white;
+  text-align:center;
+  padding:25px;
+}
+
+.panel {
+  background:#0b2036;
+  border:1px solid #3bafe6;
+  border-radius:18px;
+  padding:23px;
+  width:min(90%,370px);
+}
+
+.panel h1 {
+  color:#69d8ff;
+}
+
+.panel button {
+  margin:7px;
+}
+
+.hidden {
+  display:none !important;
+}
+
+#message {
+  position:absolute;
+  top:45%;
+  left:50%;
+  transform:translate(-50%,-50%);
+  color:#fff;
+  font-size:19px;
+  font-weight:bold;
+  text-shadow:0 0 15px #00bfff;
+  pointer-events:none;
+  z-index:2;
+  opacity:0;
+}
 </style>
 </head>
+
 <body>
+
+<canvas id="game"></canvas>
+
 <div id="hud">
-<b>☄️ ASTEROID MINER</b>
-<p>المعادن: <span id="ore">0</span></p>
-<p>المال: <span id="money">0</span> $</p>
-<p>الوقت: <span id="days">90</span> يوم</p>
-<p>قوة التعدين: <span id="power">1</span></p>
+  <h3>☄️ ASTEROID MINER</h3>
+  <div class="stat">🪨 المعادن: <b id="ore">0</b></div>
+  <div class="stat">💰 المال: <b id="money">0</b>$</div>
+  <div class="stat">⏳ الوقت: <b id="days">90</b> يوم</div>
+  <div class="stat">⛏️ قوة التعدين: <b id="power">1</b></div>
+  <div class="stat">❤️ سلامة السفينة: <b id="health">100</b>%</div>
 </div>
 
-<button id="shop" onclick="openShop()">🛒 المتجر</button>
+<button id="shopBtn">🛒 المتجر</button>
 
-<div id="menu">
-<h1>ASTEROID MINER</h1>
-<p>أنقذ الأرض من النيزك!</p>
-<p>اجمع المعادن وطوّر معداتك قبل انتهاء الوقت.</p>
-<button onclick="startGame()">ابدأ المهمة 🚀</button>
+<div id="joystick">
+  <div id="stick"></div>
 </div>
 
-<div id="shopPanel">
-<h2>المتجر الفضائي</h2>
-<p>رصيدك: <span id="shopMoney">0</span></p>
-<button onclick="upgrade()">تطوير آلة التعدين - 30$</button>
-<br><br>
-<button onclick="closeShop()">رجوع</button>
+<button id="mineBtn">⛏️</button>
+
+<div id="message"></div>
+
+<div id="startScreen">
+  <div class="panel">
+    <h1>ASTEROID MINER</h1>
+    <p>🚀 مهمة إنقاذ الأرض</p>
+    <p>استكشف الكويكب واجمع المعادن وطور سفينتك.</p>
+    <p>لديك 90 يومًا لإكمال المهمة!</p>
+    <button id="startBtn">🚀 ابدأ المهمة</button>
+  </div>
 </div>
 
-<div id="controls">
-<div class="pad">
-<button id="left">◀</button>
-<button id="forward">▲</button>
-<button id="right">▶</button>
-<button id="back">▼</button>
-</div>
-<div class="pad">
-<button id="mine">⛏</button>
-</div>
+<div id="shopPanel" class="hidden">
+  <div class="panel">
+    <h2>🛒 المتجر الفضائي</h2>
+    <p>رصيدك: <b id="shopMoney">0</b>$</p>
+    <button id="upgradeBtn">تطوير التعدين - 30$</button>
+    <br>
+    <button id="closeShop">رجوع للعبة</button>
+  </div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<div id="endScreen" class="hidden">
+  <div class="panel">
+    <h1>انتهت المهمة!</h1>
+    <p>انتهى الوقت المتاح لإنقاذ الأرض.</p>
+    <button onclick="location.reload()">إعادة اللعب</button>
+  </div>
+</div>
+
 <script>
-let scene,camera,renderer,asteroid,player;
-let ore=0,money=0,power=1,days=90;
-let active=false,move={};
-let rocks=[];
+"use strict";
 
-scene=new THREE.Scene();
-scene.background=new THREE.Color(0x020611);
-scene.fog=new THREE.Fog(0x020611,20,100);
+/* منع تكبير Safari */
+document.addEventListener("dblclick",e=>e.preventDefault(),{passive:false});
+document.addEventListener("gesturestart",e=>e.preventDefault(),{passive:false});
+document.addEventListener("gesturechange",e=>e.preventDefault(),{passive:false});
+document.addEventListener("touchmove",e=>e.preventDefault(),{passive:false});
 
-camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,500);
-camera.position.set(0,7,17);
+/* تجهيز الشاشة */
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
 
-renderer=new THREE.WebGLRenderer({antialias:true});
-renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-document.body.appendChild(renderer.domElement);
+let W=innerWidth,H=innerHeight,DPR=1;
 
-scene.add(new THREE.HemisphereLight(0xaadfff,0x403020,2));
-let sun=new THREE.DirectionalLight(0xffffff,3);
-sun.position.set(10,20,10);
-scene.add(sun);
+function resize(){
+  W=innerWidth;
+  H=innerHeight;
+  DPR=Math.min(devicePixelRatio||1,2);
+  canvas.width=W*DPR;
+  canvas.height=H*DPR;
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+}
+addEventListener("resize",resize);
+resize();
 
-// النجوم
-for(let i=0;i<400;i++){
-let s=new THREE.Mesh(
-new THREE.SphereGeometry(.04,5,5),
-new THREE.MeshBasicMaterial({color:0xffffff})
-);
-s.position.set((Math.random()-.5)*180,(Math.random()-.5)*100,-Math.random()*130);
-scene.add(s);
+/* بيانات اللعبة */
+let running=false;
+let ore=0;
+let money=0;
+let power=1;
+let days=90;
+let health=100;
+
+let ship={x:W/2,y:H*.72,angle:0};
+let joystick={x:0,y:0,active:false,id:null};
+let particles=[];
+let stars=[];
+let craters=[];
+let asteroidHealth=100;
+
+/* النجوم */
+for(let i=0;i<180;i++){
+  stars.push({
+    x:Math.random()*W,
+    y:Math.random()*H,
+    size:Math.random()*2,
+    speed:.2+Math.random()*1.5
+  });
 }
 
-// الكويكب
-let geo=new THREE.IcosahedronGeometry(7,5);
-let pos=geo.attributes.position;
-for(let i=0;i<pos.count;i++){
-let v=new THREE.Vector3().fromBufferAttribute(pos,i);
-v.multiplyScalar(1+(Math.random()-.5)*.09);
-pos.setXYZ(i,v.x,v.y,v.z);
-}
-geo.computeVertexNormals();
-
-asteroid=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({
-color:0x77736e,roughness:1
-}));
-asteroid.position.set(0,0,-12);
-scene.add(asteroid);
-
-// شخصية اللاعب
-player=new THREE.Group();
-let suit=new THREE.Mesh(
-new THREE.CapsuleGeometry(.45,.9,4,8),
-new THREE.MeshStandardMaterial({color:0xe7edf5})
-);
-player.add(suit);
-let helmet=new THREE.Mesh(
-new THREE.SphereGeometry(.38,16,16),
-new THREE.MeshStandardMaterial({color:0x35a9d6,metalness:.5,roughness:.2})
-);
-helmet.position.y=.8;
-player.add(helmet);
-player.position.set(0,0,4);
-scene.add(player);
-
-// معادن حول الكويكب
-function createRock(x,y,z){
-let m=new THREE.Mesh(
-new THREE.DodecahedronGeometry(.35,1),
-new THREE.MeshStandardMaterial({color:0xe2a23b,metalness:.5,roughness:.4})
-);
-m.position.set(x,y,z);
-scene.add(m);
-rocks.push(m);
-}
+/* حفر النيزك */
 for(let i=0;i<35;i++){
-let a=Math.random()*Math.PI*2;
-let r=7+Math.random()*2;
-createRock(Math.cos(a)*r,Math.sin(a)*r,-12+(Math.random()-.5)*5);
+  craters.push({
+    x:Math.random()*2-1,
+    y:Math.random()*2-1,
+    r:.03+Math.random()*.08
+  });
 }
 
-function startGame(){
-document.getElementById("menu").style.display="none";
-active=true;
+/* ألوان */
+function circle(x,y,r,color){
+  ctx.beginPath();
+  ctx.arc(x,y,r,0,Math.PI*2);
+  ctx.fillStyle=color;
+  ctx.fill();
 }
 
-function updateHUD(){
-document.getElementById("ore").textContent=ore;
-document.getElementById("money").textContent=money;
-document.getElementById("power").textContent=power;
-document.getElementById("days").textContent=days;
+/* خلفية فضائية */
+function drawSpace(){
+  let bg=ctx.createLinearGradient(0,0,0,H);
+  bg.addColorStop(0,"#020713");
+  bg.addColorStop(1,"#08152c");
+  ctx.fillStyle=bg;
+  ctx.fillRect(0,0,W,H);
+
+  for(let s of stars){
+    s.y+=s.speed*.3;
+    if(s.y>H){s.y=0;s.x=Math.random()*W}
+    circle(s.x,s.y,s.size,"#ffffff");
+  }
 }
 
+/* رسم الكويكب */
+function drawAsteroid(){
+  const x=W*.5;
+  const y=H*.32;
+  const r=Math.min(W*.34,150);
+
+  let g=ctx.createRadialGradient(
+    x-r*.35,y-r*.4,r*.1,
+    x,y,r*1.2
+  );
+
+  g.addColorStop(0,"#b5a99a");
+  g.addColorStop(.35,"#746f69");
+  g.addColorStop(.75,"#403d3c");
+  g.addColorStop(1,"#151820");
+
+  circle(x,y,r,g);
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(x,y,r,0,Math.PI*2);
+  ctx.clip();
+
+  for(let c of craters){
+    const cx=x+c.x*r;
+    const cy=y+c.y*r;
+    const cr=c.r*r;
+
+    circle(cx+cr*.12,cy+cr*.16,cr,"#282a30");
+    circle(cx-cr*.12,cy-cr*.16,cr*.72,"#8d8981");
+  }
+
+  ctx.restore();
+
+  ctx.strokeStyle="#a7a09a55";
+  ctx.lineWidth=2;
+  ctx.beginPath();
+  ctx.arc(x,y,r,0,Math.PI*2);
+  ctx.stroke();
+
+  /* هالة النيزك */
+  let halo=ctx.createRadialGradient(x,y,r*.85,x,y,r*1.3);
+  halo.addColorStop(0,"#ff9e3b22");
+  halo.addColorStop(1,"transparent");
+  circle(x,y,r*1.3,halo);
+}
+
+/* رسم السفينة */
+function drawShip(){
+  ctx.save();
+  ctx.translate(ship.x,ship.y);
+  ctx.rotate(ship.angle);
+
+  /* محرك */
+  let flame=ctx.createLinearGradient(0,15,0,65);
+  flame.addColorStop(0,"#fff7bd");
+  flame.addColorStop(.4,"#ff982d");
+  flame.addColorStop(1,"transparent");
+
+  ctx.beginPath();
+  ctx.moveTo(-10,20);
+  ctx.lineTo(0,65+Math.random()*12);
+  ctx.lineTo(10,20);
+  ctx.fillStyle=flame;
+  ctx.fill();
+
+  /* جناح */
+  ctx.fillStyle="#7a899a";
+  ctx.beginPath();
+  ctx.moveTo(-13,5);
+  ctx.lineTo(-35,23);
+  ctx.lineTo(-12,22);
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.moveTo(13,5);
+  ctx.lineTo(35,23);
+  ctx.lineTo(12,22);
+  ctx.fill();
+
+  /* جسم السفينة */
+  let body=ctx.createLinearGradient(-15,0,15,0);
+  body.addColorStop(0,"#697b8d");
+  body.addColorStop(.5,"#f1f5fa");
+  body.addColorStop(1,"#60778c");
+
+  ctx.beginPath();
+  ctx.moveTo(0,-38);
+  ctx.lineTo(17,15);
+  ctx.lineTo(0,24);
+  ctx.lineTo(-17,15);
+  ctx.closePath();
+  ctx.fillStyle=body;
+  ctx.fill();
+
+  /* الزجاج */
+  circle(0,-12,7,"#45cfff");
+  circle(-2,-14,3,"#c6f6ff");
+
+  ctx.restore();
+}
+
+/* الجسيمات */
+function addParticles(x,y,count,color){
+  for(let i=0;i<count;i++){
+    particles.push({
+      x,y,
+      vx:(Math.random()-.5)*6,
+      vy:(Math.random()-.5)*6,
+      life:30+Math.random()*30,
+      color
+    });
+  }
+}
+
+function drawParticles(){
+  for(let i=particles.length-1;i>=0;i--){
+    let p=particles[i];
+    p.x+=p.vx;
+    p.y+=p.vy;
+    p.life--;
+    circle(p.x,p.y,Math.max(1,p.life/10),p.color);
+    if(p.life<=0)particles.splice(i,1);
+  }
+}
+
+/* الحركة */
+function updateShip(){
+  if(!running)return;
+
+  ship.x+=joystick.x*4;
+  ship.y+=joystick.y*4;
+
+  ship.x=Math.max(35,Math.min(W-35,ship.x));
+  ship.y=Math.max(H*.48,Math.min(H-160,ship.y));
+
+  if(Math.abs(joystick.x)+Math.abs(joystick.y)>.1){
+    ship.angle=Math.atan2(joystick.x,-joystick.y);
+  }
+}
+
+/* التعدين */
 function mine(){
-if(!active)return;
-ore+=power;
-money+=power*2;
-let r=rocks[Math.floor(Math.random()*rocks.length)];
-if(r){
-scene.remove(r);
-rocks.splice(rocks.indexOf(r),1);
-}
-if(rocks.length<15){
-for(let i=0;i<15;i++){
-let a=Math.random()*Math.PI*2;
-let r=7+Math.random()*2;
-createRock(Math.cos(a)*r,Math.sin(a)*r,-12+(Math.random()-.5)*5);
-}
-}
-updateHUD();
+  if(!running)return;
+
+  ore+=power;
+  money+=power*2;
+  asteroidHealth-=power*2;
+
+  addParticles(
+    W*.5+(Math.random()-.5)*100,
+    H*.32+(Math.random()-.5)*100,
+    12,"#e9a64c"
+  );
+
+  if(asteroidHealth<=0){
+    asteroidHealth=100;
+    craters.push({
+      x:Math.random()-.5,
+      y:Math.random()-.5,
+      r:.1
+    });
+    addParticles(W/2,H*.32,60,"#ffb34d");
+    showMessage("تم تكسير جزء من الكويكب!");
+  }
+
+  updateHUD();
 }
 
-function openShop(){
-document.getElementById("shopPanel").style.display="block";
-document.getElementById("shopMoney").textContent=money;
-}
-function closeShop(){
-document.getElementById("shopPanel").style.display="none";
-}
-function upgrade(){
-if(money>=30){
-money-=30;
-power++;
-updateHUD();
-document.getElementById("shopMoney").textContent=money;
-}else alert("تحتاج 30 دولار للتطوير");
+/* الرسائل */
+let messageTimer;
+function showMessage(t){
+  let el=document.getElementById("message");
+  el.textContent=t;
+  el.style.opacity=1;
+  clearTimeout(messageTimer);
+  messageTimer=setTimeout(()=>el.style.opacity=0,1600);
 }
 
-function bind(id,key){
-let b=document.getElementById(id);
-b.addEventListener("pointerdown",e=>{e.preventDefault();move[key]=true});
-b.addEventListener("pointerup",()=>move[key]=false);
-b.addEventListener("pointerleave",()=>move[key]=false);
-b.addEventListener("pointercancel",()=>move[key]=false);
+/* تحديث المعلومات */
+function updateHUD(){
+  document.getElementById("ore").textContent=ore;
+  document.getElementById("money").textContent=money;
+  document.getElementById("days").textContent=days;
+  document.getElementById("power").textContent=power;
+  document.getElementById("health").textContent=health;
 }
-bind("left","left");
-bind("right","right");
-bind("forward","forward");
-bind("back","back");
-document.getElementById("mine").addEventListener("pointerdown",mine);
 
-addEventListener("keydown",e=>{
-if(e.key==="w")move.forward=true;
-if(e.key==="s")move.back=true;
-if(e.key==="a")move.left=true;
-if(e.key==="d")move.right=true;
-if(e.code==="Space")mine();
+/* عصا التحكم الدائرية */
+const joy=document.getElementById("joystick");
+const stick=document.getElementById("stick");
+
+function moveJoystick(e){
+  const rect=joy.getBoundingClientRect();
+  let cx=rect.left+rect.width/2;
+  let cy=rect.top+rect.height/2;
+
+  let dx=e.clientX-cx;
+  let dy=e.clientY-cy;
+
+  let max=43;
+  let dist=Math.hypot(dx,dy);
+
+  if(dist>max){
+    dx=dx/dist*max;
+    dy=dy/dist*max;
+  }
+
+  joystick.x=dx/max;
+  joystick.y=dy/max;
+
+  stick.style.left=(40+dx)+"px";
+  stick.style.top=(40+dy)+"px";
+}
+
+joy.addEventListener("pointerdown",e=>{
+  e.preventDefault();
+  joystick.active=true;
+  joystick.id=e.pointerId;
+  joy.setPointerCapture(e.pointerId);
+  moveJoystick(e);
 });
-addEventListener("keyup",e=>{
-if(e.key==="w")move.forward=false;
-if(e.key==="s")move.back=false;
-if(e.key==="a")move.left=false;
-if(e.key==="d")move.right=false;
+
+joy.addEventListener("pointermove",e=>{
+  if(joystick.active&&e.pointerId===joystick.id){
+    e.preventDefault();
+    moveJoystick(e);
+  }
 });
 
-function animate(){
-requestAnimationFrame(animate);
-asteroid.rotation.y+=.0007;
-if(active){
-if(move.left)player.position.x-=.09;
-if(move.right)player.position.x+=.09;
-if(move.forward)player.position.z-=.09;
-if(move.back)player.position.z+=.09;
-player.position.x=Math.max(-8,Math.min(8,player.position.x));
-player.position.z=Math.max(-2,Math.min(10,player.position.z));
-camera.position.x+=(player.position.x-camera.position.x)*.03;
-camera.lookAt(0,0,-8);
+function resetJoystick(){
+  joystick.active=false;
+  joystick.x=0;
+  joystick.y=0;
+  joystick.id=null;
+  stick.style.left="40px";
+  stick.style.top="40px";
 }
-rocks.forEach((r,i)=>r.rotation.y+=.01);
-renderer.render(scene,camera);
-}
-animate();
 
+joy.addEventListener("pointerup",resetJoystick);
+joy.addEventListener("pointercancel",resetJoystick);
+
+/* زر التعدين */
+document.getElementById("mineBtn").addEventListener("pointerdown",e=>{
+  e.preventDefault();
+  mine();
+});
+
+/* المتجر */
+document.getElementById("shopBtn").onclick=()=>{
+  document.getElementById("shopMoney").textContent=money;
+  document.getElementById("shopPanel").classList.remove("hidden");
+};
+
+document.getElementById("closeShop").onclick=()=>{
+  document.getElementById("shopPanel").classList.add("hidden");
+};
+
+document.getElementById("upgradeBtn").onclick=()=>{
+  if(money>=30){
+    money-=30;
+    power++;
+    updateHUD();
+    document.getElementById("shopMoney").textContent=money;
+    showMessage("تم تطوير آلة التعدين!");
+  }else{
+    showMessage("تحتاج إلى 30 دولار!");
+  }
+};
+
+/* بداية المهمة */
+document.getElementById("startBtn").onclick=()=>{
+  running=true;
+  document.getElementById("startScreen").classList.add("hidden");
+  showMessage("انطلقت المهمة!");
+};
+
+/* دورة الرسم */
+function loop(){
+  requestAnimationFrame(loop);
+  drawSpace();
+  drawAsteroid();
+  updateShip();
+  drawParticles();
+  drawShip();
+}
+loop();
+
+/* العد التنازلي */
 setInterval(()=>{
-if(active&&days>0){
-days--;
-updateHUD();
-if(days===0){
-active=false;
-alert("انتهى الوقت! انتهت المهمة.");
-}
-}
+  if(running&&days>0){
+    days--;
+    updateHUD();
+
+    if(days===0){
+      running=false;
+      document.getElementById("endScreen").classList.remove("hidden");
+    }
+  }
 },60000);
 
-addEventListener("resize",()=>{
-camera.aspect=innerWidth/innerHeight;
-camera.updateProjectionMatrix();
-renderer.setSize(innerWidth,innerHeight);
+/* لوحة المفاتيح للكمبيوتر */
+const keys={};
+addEventListener("keydown",e=>{
+  keys[e.key.toLowerCase()]=true;
 });
+addEventListener("keyup",e=>{
+  keys[e.key.toLowerCase()]=false;
+});
+
+setInterval(()=>{
+  if(!running)return;
+  joystick.x=(keys.d?1:0)-(keys.a?1:0);
+  joystick.y=(keys.s?1:0)-(keys.w?1:0);
+},30);
+
 updateHUD();
 </script>
 </body>
