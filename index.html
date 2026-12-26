@@ -6,7 +6,7 @@
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>نجاة الزومبي 3D — Uday Edition v4.2</title>
+  <title>نجاة الزومبي 3D — Uday Edition v4.5</title>
   <style>
     * {
       box-sizing: border-box;
@@ -129,12 +129,13 @@
     #shoot-btn { width: 126px; height: 68px; font-size: 20px; background: linear-gradient(135deg, #e53935, #7f0000); }
 
     .modal {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.84);
+      position: fixed; inset: 0; background: rgba(0,0,0,0.86);
       display: none; align-items: center; justify-content: center; z-index: 30; padding: 16px;
     }
     .modal.open { display: flex; }
+    #nick-modal { z-index: 45; }
     .card {
-      width: 100%; max-width: 420px; background: #141b24; color: #fff;
+      width: 100%; max-width: 430px; background: #141b24; color: #fff;
       border: 1px solid rgba(255,255,255,0.18); border-radius: 22px; padding: 18px;
       max-height: 88vh; overflow-y: auto; touch-action: pan-y !important;
       box-shadow: 0 20px 50px rgba(0,0,0,0.65);
@@ -162,6 +163,18 @@
       background: linear-gradient(135deg, #2e7d32, #00c853); color: #fff; font-weight: 900; font-size: 16px; cursor: pointer; margin-bottom: 8px;
     }
     .revive-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .nick-input {
+      width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.24);
+      background: rgba(255,255,255,0.08); color: #fff; font-size: 16px; font-weight: 700;
+      direction: ltr; text-align: left; margin-bottom: 10px;
+      user-select: text !important; -webkit-user-select: text !important; touch-action: auto !important;
+    }
+    .leader-row {
+      display: flex; justify-content: space-between; align-items: center;
+      background: rgba(255,255,255,0.06); padding: 10px 12px; border-radius: 12px; margin-bottom: 7px;
+      font-weight: 800;
+    }
+    .leader-rank { color: #ffd54f; margin-left: 8px; }
   </style>
 </head>
 <body>
@@ -176,6 +189,7 @@
       <div class="pill">💣 <span id="nade-val">1</span></div>
       <div class="pill">🪙 <span id="coins-val" class="coins">0</span></div>
       <div class="pill">🔫 <span id="weapon-val">مسدس</span></div>
+      <div class="pill">👤 <span id="nick-val">—</span></div>
       <div class="pill">👥 <span id="players-val">—</span></div>
       <button id="pause-btn">⏸ إيقاف</button>
     </div>
@@ -204,12 +218,35 @@
     <button id="shoot-btn" class="btn">إطلاق</button>
   </div>
 
+  <!-- نافذة اللقب الإنجليزي (تظهر مرة واحدة فقط) -->
+  <div id="nick-modal" class="modal">
+    <div class="card" style="text-align:center;">
+      <h3>اختر لقبك بالإنجليزي</h3>
+      <p style="opacity:.82;font-size:13px;margin:0 0 12px;">سيُثبّت على حسابك في اللعبة ولوحة الترتيب ولن يُطلب مرة أخرى.</p>
+      <input id="nick-input" class="nick-input" type="text" maxlength="18" placeholder="e.g. OdayPro" autocomplete="off" />
+      <div id="nick-error" style="color:#ff8a80;font-size:12.5px;margin-bottom:8px;min-height:18px;"></div>
+      <button class="primary-btn" id="nick-save-btn">حفظ والبدء</button>
+    </div>
+  </div>
+
+  <!-- نافذة الإيقاف / الإعدادات -->
   <div id="pause-modal" class="modal">
     <div class="card" style="text-align:center;">
-      <h3>⏸ اللعبة متوقفة مؤقتاً</h3>
+      <h3>⏸ الإعدادات والترتيب</h3>
+      <p style="opacity:.8;font-size:13px;margin:0 0 12px;">اللقب المثبّت: <strong id="settings-nick" style="direction:ltr;display:inline-block;">—</strong></p>
       <button class="primary-btn" id="resume-btn">متابعة اللعب</button>
+      <button class="secondary-btn" id="open-leader-btn">🏆 ترتيب أكثر من ختم اللعبة</button>
       <button class="secondary-btn" id="pause-shop-btn">فتح المتجر</button>
       <button class="secondary-btn" id="pause-restart-btn">إعادة من البداية</button>
+    </div>
+  </div>
+
+  <!-- نافذة ترتيب اللاعبين -->
+  <div id="leader-modal" class="modal">
+    <div class="card">
+      <h3>🏆 ترتيب أكثر من ختم اللعبة</h3>
+      <div id="leader-list" style="margin-bottom:8px;">جاري التحميل...</div>
+      <button class="close-btn" id="close-leader">إغلاق</button>
     </div>
   </div>
 
@@ -225,7 +262,7 @@
     <div class="card" style="text-align:center;">
       <h3 id="end-title">انتهت الجولة</h3>
       <p id="end-desc" style="opacity:.88; margin:0 0 14px;"></p>
-      <button class="revive-btn" id="revive-btn">💚 إحياء مقابل 25 عملة</button>
+      <button class="revive-btn" id="revive-btn">💚 إحياء مقابل 50 عملة</button>
       <button class="secondary-btn" id="restart-btn">إعادة من البداية</button>
     </div>
   </div>
@@ -238,9 +275,43 @@
       }
     }
   </script>
+
   <script type="module">
     import * as THREE from 'three';
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
+    import {
+      getFirestore, collection, doc, setDoc, getDoc, getDocs, deleteDoc, onSnapshot, serverTimestamp, query, orderBy, limit
+    } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCDeHBRl83pO-alxciDckmYFe_x-wRVHCs",
+      authDomain: "udayzombiegame.firebaseapp.com",
+      projectId: "udayzombiegame",
+      storageBucket: "udayzombiegame.firebasestorage.app",
+      messagingSenderId: "722927033321",
+      appId: "1:722927033321:web:ca2b408210f20654ec4978",
+      measurementId: "G-QTX859DMP7"
+    };
+
+    let db = null;
+    try {
+      const fbApp = initializeApp(firebaseConfig);
+      db = getFirestore(fbApp);
+    } catch (_) {}
+
+    const NICK_KEY = 'uday_zombie_english_nick_v1';
+    const PLAYER_ID_KEY = 'uday_zombie_player_uid_v1';
+    const LOCAL_WINS_KEY = 'uday_zombie_local_wins_v1';
+    const LOCAL_LEADER_KEY = 'uday_zombie_local_leader_v1';
+
+    let playerUid = localStorage.getItem(PLAYER_ID_KEY);
+    if (!playerUid) {
+      playerUid = 'u_' + (crypto.randomUUID ? crypto.randomUUID().slice(0, 10) : Math.random().toString(36).slice(2, 12));
+      localStorage.setItem(PLAYER_ID_KEY, playerUid);
+    }
+    let playerNick = localStorage.getItem(NICK_KEY) || '';
+    let localWins = Number(localStorage.getItem(LOCAL_WINS_KEY) || 0);
 
     document.addEventListener('gesturestart', e => e.preventDefault(), { passive: false });
     document.addEventListener('gesturechange', e => e.preventDefault(), { passive: false });
@@ -250,6 +321,7 @@
 
     let lastTouchEnd = 0;
     document.addEventListener('touchend', e => {
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.closest('.modal.open'))) return;
       const now = Date.now();
       if (now - lastTouchEnd <= 320) e.preventDefault();
       lastTouchEnd = now;
@@ -278,12 +350,12 @@
 
     const MAX_STAGE = 10;
     const ARENA_R = 72;
-    const REVIVE_COST = 25;
+    const REVIVE_COST = 50;
 
     let world = 1;
     let stage = 1, hp = 100, coins = 0, grenades = 1;
     let unlocked = ['pistol'], weaponId = 'pistol';
-    let gameOver = false, victory = false, isPaused = false;
+    let gameOver = false, victory = false, isPaused = false, winRecorded = false;
     let regenTimer = 0, bossMinionsSpawned = false, portalActive = false;
     const getWeapon = () => WEAPONS.find(w => w.id === weaponId) || WEAPONS[0];
 
@@ -413,7 +485,7 @@
       const c = document.createElement('canvas'); c.width = 512; c.height = 512;
       const ctx = c.getContext('2d');
       ctx.fillStyle = baseHex; ctx.fillRect(0, 0, 512, 512);
-      for (let i = 0; i < 5200; i++) {
+      for (let i = 0; i < 6500; i++) {
         ctx.fillStyle = Math.random() > 0.5 ? speckLight : speckDark;
         ctx.fillRect(Math.random() * 512, Math.random() * 512, 2.5, 2.5);
       }
@@ -444,12 +516,14 @@
     const worldPill = document.getElementById('world-pill'), worldVal = document.getElementById('world-val');
     const stageVal = document.getElementById('stage-val'), remVal = document.getElementById('rem-val');
     const nadeVal = document.getElementById('nade-val'), coinsVal = document.getElementById('coins-val');
-    const weaponVal = document.getElementById('weapon-val'), playersVal = document.getElementById('players-val');
+    const weaponVal = document.getElementById('weapon-val'), nickVal = document.getElementById('nick-val');
+    const settingsNick = document.getElementById('settings-nick'), playersVal = document.getElementById('players-val');
     const toastEl = document.getElementById('toast'), climbHint = document.getElementById('climb-hint'), flashOverlay = document.getElementById('flash-overlay');
     const bossHud = document.getElementById('boss-hud'), bossTitle = document.getElementById('boss-title');
     const bossFill = document.getElementById('boss-fill'), bossHpText = document.getElementById('boss-hp-text');
-    const shopModal = document.getElementById('shop-modal'), endModal = document.getElementById('end-modal'), pauseModal = document.getElementById('pause-modal');
-    const reviveBtn = document.getElementById('revive-btn');
+    const shopModal = document.getElementById('shop-modal'), endModal = document.getElementById('end-modal');
+    const pauseModal = document.getElementById('pause-modal'), leaderModal = document.getElementById('leader-modal');
+    const nickModal = document.getElementById('nick-modal'), reviveBtn = document.getElementById('revive-btn');
 
     let toastTimer = null;
     function toast(msg) {
@@ -460,16 +534,22 @@
       flashOverlay.style.background = color; flashOverlay.style.opacity = '1';
       setTimeout(() => { flashOverlay.style.opacity = '0'; }, ms);
     }
+    function syncNickUI() {
+      const label = playerNick || '—';
+      nickVal.textContent = label;
+      settingsNick.textContent = label;
+    }
     function updateHUD() {
       hp = Math.max(0, Math.min(100, hp));
       hpFill.style.width = hp + '%'; hpVal.textContent = Math.round(hp);
-      worldVal.textContent = world === 2 ? 'القريتان (ليل)' : 'القرية';
+      worldVal.textContent = world === 2 ? 'القريتان (ليل واضح)' : 'القرية';
       worldPill.classList.toggle('world-2', world === 2);
       stageVal.textContent = stage;
       remVal.textContent = zombies.length + pendingSpawns + (boss ? 1 : 0);
       nadeVal.textContent = grenades;
       coinsVal.textContent = coins;
       weaponVal.textContent = getWeapon().name;
+      syncNickUI();
       if (boss) {
         bossHud.classList.add('show');
         bossTitle.textContent = world === 2 ? '🛡️ حارس القريتين المدرّع' : '👹 البوس النهائي — ملك الزومبي';
@@ -478,25 +558,113 @@
       } else bossHud.classList.remove('show');
     }
 
-    async function updatePlayerCounter() {
-      if (!playersVal) return;
-      const key = 'uday_zombie_v4';
-      const sessionFlag = 'uday_zombie_counted_session';
-      const endpoint = sessionStorage.getItem(sessionFlag) ? 'get' : 'hit';
-      try {
-        const res = await fetch(`https://countapi.mileshilliard.com/api/v1/${endpoint}/${key}`, { cache: 'no-store' });
-        if (!res.ok) throw new Error('bad status');
-        const data = await res.json();
-        const total = Number(data.value ?? 0);
-        sessionStorage.setItem(sessionFlag, '1');
-        localStorage.setItem('uday_zombie_local_plays', String(total));
-        playersVal.textContent = total.toLocaleString('ar-SA');
-      } catch (_) {
-        const localCount = Number(localStorage.getItem('uday_zombie_local_plays') || 0) + (sessionStorage.getItem(sessionFlag) ? 0 : 1);
-        sessionStorage.setItem(sessionFlag, '1');
-        localStorage.setItem('uday_zombie_local_plays', String(localCount));
-        playersVal.textContent = `${localCount} (محلي)`;
+    function saveLocalLeaderEntry(nick, wins) {
+      let arr = [];
+      try { arr = JSON.parse(localStorage.getItem(LOCAL_LEADER_KEY) || '[]'); } catch (_) {}
+      const idx = arr.findIndex(x => x.uid === playerUid);
+      if (idx >= 0) arr[idx] = { uid: playerUid, nickname: nick, wins };
+      else arr.push({ uid: playerUid, nickname: nick, wins });
+      arr.sort((a, b) => b.wins - a.wins);
+      localStorage.setItem(LOCAL_LEADER_KEY, JSON.stringify(arr.slice(0, 20)));
+    }
+
+    async function syncLeaderboardWin(increment = false) {
+      if (!playerNick) return;
+      if (increment) {
+        localWins += 1;
+        localStorage.setItem(LOCAL_WINS_KEY, String(localWins));
       }
+      saveLocalLeaderEntry(playerNick, localWins);
+      if (!db) return;
+      try {
+        const ref = doc(db, 'leaderboard', playerUid);
+        const snap = await getDoc(ref);
+        const remoteWins = snap.exists() ? Number(snap.data()?.wins || 0) : 0;
+        const finalWins = Math.max(localWins, remoteWins + (increment ? 1 : 0));
+        localWins = finalWins;
+        localStorage.setItem(LOCAL_WINS_KEY, String(finalWins));
+        saveLocalLeaderEntry(playerNick, finalWins);
+        await setDoc(ref, {
+          nickname: snap.exists() && snap.data()?.nickname ? snap.data().nickname : playerNick,
+          wins: finalWins,
+          updatedAt: serverTimestamp()
+        }, { merge: true });
+      } catch (_) {}
+    }
+
+    async function renderLeaderboard() {
+      const list = document.getElementById('leader-list');
+      list.innerHTML = 'جاري تحميل الترتيب...';
+      let rows = [];
+      if (db) {
+        try {
+          const q = query(collection(db, 'leaderboard'), orderBy('wins', 'desc'), limit(15));
+          const snap = await getDocs(q);
+          snap.forEach(d => rows.push({ id: d.id, ...d.data() }));
+        } catch (_) {}
+      }
+      if (!rows.length) {
+        try { rows = JSON.parse(localStorage.getItem(LOCAL_LEADER_KEY) || '[]'); } catch (_) {}
+      }
+      if (!rows.length) {
+        list.innerHTML = '<div style="opacity:.75;text-align:center;padding:12px;">لا يوجد أختام مسجلة بعد.</div>';
+        return;
+      }
+      list.innerHTML = '';
+      rows.forEach((r, i) => {
+        const div = document.createElement('div');
+        div.className = 'leader-row';
+        const badge = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `#${i + 1}`;
+        div.innerHTML = `<div><span class="leader-rank">${badge}</span><span style="direction:ltr;display:inline-block;">${String(r.nickname || 'Player')}</span></div><div>🏁 ${Number(r.wins || 0)} ختم</div>`;
+        list.appendChild(div);
+      });
+    }
+
+    function initFirebasePresence() {
+      if (!db) { playersVal.textContent = '1 (محلي)'; return; }
+      const presenceRef = doc(db, 'online_players', playerUid);
+      const ping = () => setDoc(presenceRef, { nickname: playerNick || 'Guest', lastSeen: serverTimestamp() }, { merge: true }).catch(() => {});
+      ping();
+      const timer = setInterval(ping, 25000);
+      onSnapshot(collection(db, 'online_players'), (snap) => {
+        const now = Date.now();
+        let active = 0;
+        snap.forEach(d => {
+          const ts = d.data()?.lastSeen?.toMillis?.() ?? now;
+          if (now - ts < 65000) active++;
+        });
+        playersVal.textContent = String(Math.max(1, active));
+      }, () => { playersVal.textContent = '1'; });
+      window.addEventListener('beforeunload', () => { clearInterval(timer); deleteDoc(presenceRef).catch(() => {}); });
+    }
+
+    function setupNicknameGate() {
+      const input = document.getElementById('nick-input');
+      const err = document.getElementById('nick-error');
+      const btn = document.getElementById('nick-save-btn');
+      if (playerNick) {
+        syncNickUI();
+        syncLeaderboardWin(false);
+        return;
+      }
+      isPaused = true;
+      nickModal.classList.add('open');
+      const submit = async () => {
+        const clean = (input.value || '').trim().replace(/[^A-Za-z0-9_-]/g, '');
+        if (clean.length < 2) {
+          err.textContent = 'اكتب لقباً إنجليزياً من حرفين على الأقل (A-Z, 0-9).';
+          return;
+        }
+        playerNick = clean.slice(0, 18);
+        localStorage.setItem(NICK_KEY, playerNick);
+        syncNickUI();
+        nickModal.classList.remove('open');
+        isPaused = false;
+        await syncLeaderboardWin(false);
+        toast(`أهلاً ${playerNick}!`);
+      };
+      btn.onclick = submit;
+      input.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
     }
 
     function renderShop() {
@@ -522,9 +690,11 @@
       });
     }
     document.getElementById('close-shop').onclick = () => shopModal.classList.remove('open');
+    document.getElementById('open-leader-btn').onclick = () => { renderLeaderboard(); leaderModal.classList.add('open'); };
+    document.getElementById('close-leader').onclick = () => leaderModal.classList.remove('open');
 
     function setPaused(state) {
-      if (gameOver || victory) return;
+      if (nickModal.classList.contains('open') || gameOver || victory) return;
       isPaused = state; pauseModal.classList.toggle('open', isPaused);
     }
     document.getElementById('resume-btn').onclick = () => setPaused(false);
@@ -532,37 +702,41 @@
 
     const canvas = document.getElementById('game-canvas');
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.22;
+    renderer.toneMappingExposure = 1.28;
 
     const scene = new THREE.Scene();
     const skyMat = new THREE.MeshBasicMaterial({ map: makeSkyTexture('#1e3557', '#c97e4e', '#f2c185'), side: THREE.BackSide, depthWrite: false });
     const skyDome = new THREE.Mesh(new THREE.SphereGeometry(300, 24, 16), skyMat);
     scene.add(skyDome);
-    scene.fog = new THREE.FogExp2(0xc78b59, 0.0052);
+    scene.fog = new THREE.FogExp2(0xc78b59, 0.0046);
 
     const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 380);
     const playerPos = new THREE.Vector3(0, 2.0, 26);
     let velY = 0, isGrounded = true, yaw = 0, pitch = 0;
 
-    const hemiLight = new THREE.HemisphereLight(0xffe8cb, 0x4b3b2b, 1.2);
+    const hemiLight = new THREE.HemisphereLight(0xffe8cb, 0x4b3b2b, 1.28);
     scene.add(hemiLight);
-    const sun = new THREE.DirectionalLight(0xffc078, 2.3);
+    const sun = new THREE.DirectionalLight(0xffc078, 2.45);
     sun.position.set(55, 48, -35); sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024);
+    sun.shadow.mapSize.set(2048, 2048);
     const sc = 88;
     sun.shadow.camera.left = -sc; sun.shadow.camera.right = sc; sun.shadow.camera.top = sc; sun.shadow.camera.bottom = -sc;
     scene.add(sun);
 
+    const moonRim = new THREE.DirectionalLight(0x9ec5ff, 0.0);
+    moonRim.position.set(-45, 58, 35);
+    scene.add(moonRim);
+
     const worldGroup = new THREE.Group(); scene.add(worldGroup);
 
-    const villageGroundTex = makeGroundTexture('#8e7a5c', 'rgba(255,240,210,0.12)', 'rgba(24,18,12,0.15)');
-    const twinGroundTex = makeGroundTexture('#373d3a', 'rgba(130,150,145,0.08)', 'rgba(8,10,12,0.22)');
-    const groundMat = new THREE.MeshStandardMaterial({ map: villageGroundTex, roughness: 0.9, metalness: 0.05 });
+    const villageGroundTex = makeGroundTexture('#8e7a5c', 'rgba(255,240,210,0.14)', 'rgba(24,18,12,0.16)');
+    const twinGroundTex = makeGroundTexture('#455059', 'rgba(180,215,240,0.16)', 'rgba(10,14,20,0.22)');
+    const groundMat = new THREE.MeshStandardMaterial({ map: villageGroundTex, roughness: 0.86, metalness: 0.06 });
     const terrainGeo = new THREE.PlaneGeometry(380, 380, 128, 128);
     terrainGeo.rotateX(-Math.PI / 2);
     const ground = new THREE.Mesh(terrainGeo, groundMat);
@@ -570,7 +744,7 @@
 
     const colliders = [];
     const winMat = new THREE.MeshStandardMaterial({ map: makeWindowTexture(), roughness: 0.45 });
-    const lampMat = new THREE.MeshStandardMaterial({ color: 0xffe082, emissive: 0xffa726, emissiveIntensity: 2.2 });
+    const lampMat = new THREE.MeshStandardMaterial({ color: 0xffe082, emissive: 0xffa726, emissiveIntensity: 2.3 });
     let portalGroup = null;
 
     function rebuildTerrainGeometry() {
@@ -585,14 +759,14 @@
       const g = new THREE.Group();
       const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.34 * scale, 0.5 * scale, 3.8 * scale, 8), new THREE.MeshStandardMaterial({ color: 0x3e2723, roughness: 0.95 }));
       trunk.position.y = 1.9 * scale; trunk.castShadow = true;
-      const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(2.5 * scale, 1), new THREE.MeshStandardMaterial({ color: world === 2 ? 0x1b3328 : 0x3b6e3c, roughness: 0.88 }));
+      const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(2.5 * scale, 1), new THREE.MeshStandardMaterial({ color: world === 2 ? 0x24473d : 0x3b6e3c, roughness: 0.86 }));
       crown.position.y = 4.8 * scale; crown.castShadow = true;
       g.add(trunk, crown); g.position.set(x, 0, z); worldGroup.add(g);
     }
 
     function addHillsAndMountains() {
-      const hillMat = new THREE.MeshStandardMaterial({ color: world === 2 ? 0x1f282d : 0x7a6248, roughness: 0.96 });
-      const mtMat = new THREE.MeshStandardMaterial({ color: world === 2 ? 0x141a21 : 0x5c4d3c, roughness: 0.97 });
+      const hillMat = new THREE.MeshStandardMaterial({ color: world === 2 ? 0x283542 : 0x7a6248, roughness: 0.94 });
+      const mtMat = new THREE.MeshStandardMaterial({ color: world === 2 ? 0x1d2633 : 0x5c4d3c, roughness: 0.96 });
       const count = 28;
       for (let i = 0; i < count; i++) {
         const angle = (i / count) * Math.PI * 2;
@@ -613,7 +787,7 @@
       mesh.position.set(x, h / 2, z); mesh.rotation.y = rotY;
       mesh.castShadow = true; mesh.receiveShadow = true; worldGroup.add(mesh);
       if (addRoof) {
-        const roof = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w, d) * 0.72, 3.6, 4), new THREE.MeshStandardMaterial({ color: world === 2 ? 0x1c2026 : 0x3b2f2a, roughness: 0.92 }));
+        const roof = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w, d) * 0.72, 3.6, 4), new THREE.MeshStandardMaterial({ color: world === 2 ? 0x2c3442 : 0x3b2f2a, roughness: 0.9 }));
         roof.position.set(x, h + 1.8, z); roof.rotation.y = Math.PI / 4 + rotY; roof.castShadow = true; worldGroup.add(roof);
       }
       colliders.push({ x, z, baseY: 0, halfW: w / 2, halfD: d / 2, height: h, rotY, climbable });
@@ -629,11 +803,12 @@
 
       if (wNum === 1) {
         skyMat.map = makeSkyTexture('#1e3557', '#c97e4e', '#f2c185');
-        scene.fog = new THREE.FogExp2(0xc78b59, 0.0052);
-        hemiLight.color.setHex(0xffe8cb); hemiLight.intensity = 1.2;
-        sun.color.setHex(0xffc078); sun.intensity = 2.3; groundMat.map = villageGroundTex;
+        scene.fog = new THREE.FogExp2(0xc78b59, 0.0046);
+        hemiLight.color.setHex(0xffe8cb); hemiLight.intensity = 1.28;
+        sun.color.setHex(0xffc078); sun.intensity = 2.45; moonRim.intensity = 0.0;
+        groundMat.map = villageGroundTex;
 
-        const mosqueWallMat = new THREE.MeshStandardMaterial({ map: makeTileTexture('#dcc29d', '#9e825d', 4, 2), roughness: 0.78 });
+        const mosqueWallMat = new THREE.MeshStandardMaterial({ map: makeTileTexture('#dcc29d', '#9e825d', 4, 2), roughness: 0.76 });
         const mg = new THREE.Group(); mg.position.set(MOSQUE_POS.x, 0, MOSQUE_POS.z); mg.rotation.y = MOSQUE_ROT_Y;
         const hall = new THREE.Mesh(new THREE.BoxGeometry(26, 11, 13.5), mosqueWallMat); hall.position.set(0, 5.5, 0); hall.castShadow = true; hall.receiveShadow = true;
         const entrance = new THREE.Mesh(new THREE.BoxGeometry(7.2, 8.2, 4.6), mosqueWallMat); entrance.position.set(8.2, 4.1, 7.6); entrance.castShadow = true;
@@ -646,8 +821,8 @@
         mg.add(mShaft, mTier, mTop); worldGroup.add(mg);
         colliders.push({ x: MOSQUE_POS.x, z: MOSQUE_POS.z, baseY: 0, halfW: 13.2, halfD: 7.1, height: 11.5, rotY: MOSQUE_ROT_Y, climbable: false });
 
-        const houseMat = new THREE.MeshStandardMaterial({ map: makeTileTexture('#cbb89d', '#7b6c58', 3, 2), roughness: 0.82 });
-        const coverMat = new THREE.MeshStandardMaterial({ map: makeTileTexture('#6e6a64', '#484540', 2, 1), roughness: 0.84 });
+        const houseMat = new THREE.MeshStandardMaterial({ map: makeTileTexture('#cbb89d', '#7b6c58', 3, 2), roughness: 0.8 });
+        const coverMat = new THREE.MeshStandardMaterial({ map: makeTileTexture('#6e6a64', '#484540', 2, 1), roughness: 0.82 });
         addOBBBox(26, -20, 11, 5.2, 9, -0.25, houseMat, true, true);
         addOBBBox(-22, 30, 10, 4.8, 8.5, 0.35, houseMat, true, true);
         addOBBBox(32, 22, 11.5, 5.4, 9.5, 0.1, houseMat, true, true);
@@ -657,14 +832,21 @@
         addOBBBox(16, -6, 8, 2.2, 1.4, 0.4, coverMat, true, false);
         addOBBBox(-14, 14, 7, 2.2, 1.4, -0.2, coverMat, true, false);
       } else {
-        skyMat.map = makeSkyTexture('#050811', '#141b2d', '#2b193d');
-        scene.fog = new THREE.FogExp2(0x121624, 0.0072);
-        hemiLight.color.setHex(0x6b7db3); hemiLight.intensity = 0.72;
-        sun.color.setHex(0x90caf9); sun.intensity = 1.15; groundMat.map = twinGroundTex;
+        // عالم الظلام الواضح (رؤية مريحة مع إضاءة قمرية وتوهج للأبنية)
+        skyMat.map = makeSkyTexture('#0c1528', '#1d2d4d', '#3a2c54');
+        scene.fog = new THREE.FogExp2(0x1a243a, 0.0042);
+        hemiLight.color.setHex(0x9bb5e8); hemiLight.intensity = 1.05;
+        sun.color.setHex(0xb8d4ff); sun.intensity = 1.55;
+        moonRim.intensity = 0.85;
+        groundMat.map = twinGroundTex;
 
-        const v1Mat = new THREE.MeshStandardMaterial({ map: makeTileTexture('#5c5852', '#2d2a26', 4, 2), roughness: 0.9 });
-        const v2Mat = new THREE.MeshStandardMaterial({ map: makeTileTexture('#4a5459', '#23292c', 4, 2), roughness: 0.9 });
-        const coverMat = new THREE.MeshStandardMaterial({ map: makeTileTexture('#363b3e', '#1e2224', 2, 1), roughness: 0.92 });
+        const moon = new THREE.Mesh(new THREE.SphereGeometry(14, 18, 18), new THREE.MeshBasicMaterial({ color: 0xe3f2fd }));
+        moon.position.set(-70, 95, -120);
+        worldGroup.add(moon);
+
+        const v1Mat = new THREE.MeshStandardMaterial({ map: makeTileTexture('#6c7682', '#39424d', 4, 2), roughness: 0.84, emissive: 0x101826, emissiveIntensity: 0.4 });
+        const v2Mat = new THREE.MeshStandardMaterial({ map: makeTileTexture('#5e6b78', '#303942', 4, 2), roughness: 0.84, emissive: 0x161226, emissiveIntensity: 0.4 });
+        const coverMat = new THREE.MeshStandardMaterial({ map: makeTileTexture('#49535e', '#282f36', 2, 1), roughness: 0.88 });
 
         addOBBBox(-36, -28, 16, 7.2, 13, 0, v1Mat, true, true);
         addOBBBox(-36, -6, 15, 6.6, 12, 0, v1Mat, true, true);
@@ -678,6 +860,14 @@
 
         addOBBBox(0, -10, 9, 2.4, 1.8, 0, coverMat, true, false);
         addOBBBox(0, 14, 9, 2.4, 1.8, 0, coverMat, true, false);
+
+        [[-36, -6], [36, -6], [0, 0]].forEach(([lx, lz]) => {
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 6.2, 8), coverMat);
+          post.position.set(lx, 3.1, lz);
+          const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.55, 10, 10), new THREE.MeshBasicMaterial({ color: 0x80d8ff }));
+          bulb.position.set(lx, 6.4, lz);
+          worldGroup.add(post, bulb);
+        });
       }
       groundMat.needsUpdate = true;
     }
@@ -687,20 +877,20 @@
       portalGroup = new THREE.Group(); portalGroup.position.set(x, 3.8, z);
       const outerRing = new THREE.Mesh(
         new THREE.TorusGeometry(3.8, 0.55, 16, 40),
-        new THREE.MeshStandardMaterial({ color: 0x09090d, metalness: 0.92, roughness: 0.18, emissive: 0x4a0072, emissiveIntensity: 1.5 })
+        new THREE.MeshStandardMaterial({ color: 0x09090d, metalness: 0.92, roughness: 0.18, emissive: 0x6a00f4, emissiveIntensity: 1.8 })
       );
       const innerHalo = new THREE.Mesh(
         new THREE.TorusGeometry(3.15, 0.16, 12, 36),
-        new THREE.MeshBasicMaterial({ color: 0xd500f9 })
+        new THREE.MeshBasicMaterial({ color: 0xea80fc })
       );
       const abyss = new THREE.Mesh(
         new THREE.CircleGeometry(3.1, 32),
-        new THREE.MeshBasicMaterial({ color: 0x030306, side: THREE.DoubleSide })
+        new THREE.MeshBasicMaterial({ color: 0x06040d, side: THREE.DoubleSide })
       );
       portalGroup.add(outerRing, innerHalo, abyss);
       worldGroup.add(portalGroup);
       portalActive = true;
-      toast('🕳️ فتحت البوابة السوداء الفخمة! ادخلها لعالم القريتين الليلي');
+      toast('🕳️ فتحت بوابة العالم الثاني! ادخلها للانتقال');
     }
 
     function toLocal(pos, c) {
@@ -768,67 +958,101 @@
         bossMinionsSpawned = false; spawnBoss();
       }
       updateHUD();
-      toast(`${world === 2 ? 'القريتان (ليل • متنوع) — ' : ''}المرحلة ${stage}: ${th.name}`);
+      toast(`${world === 2 ? 'العالم الثاني (ليل واضح) — ' : ''}المرحلة ${stage}: ${th.name}`);
     }
 
     function createZombieMesh(th, archetype = 'normal') {
       const g = new THREE.Group();
       const isBoss = archetype === 'boss', isRunner = archetype === 'runner', isBrute = archetype === 'brute';
-      const skinColor = isBoss ? 0x263238 : (isRunner ? 0x7c8a6c : (isBrute ? 0x4e342e : th.skin));
-      const clothColor = isBoss ? 0x1a0b24 : (isRunner ? 0x263238 : (isBrute ? 0x1c1917 : th.cloth));
+      const skinColor = isBoss ? 0x37474f : (isRunner ? 0x8ea382 : (isBrute ? 0x5d4037 : th.skin));
+      const clothColor = isBoss ? 0x241438 : (isRunner ? 0x37474f : (isBrute ? 0x2a2421 : th.cloth));
       const eyeColor = isBoss ? 0xe040fb : (isRunner ? 0x00e5ff : (isBrute ? 0xff3d00 : th.eye));
-      const skinMat = new THREE.MeshStandardMaterial({ color: skinColor, roughness: isBoss ? 0.35 : 0.72, metalness: isBoss ? 0.6 : 0.08 });
-      const clothMat = new THREE.MeshStandardMaterial({ color: clothColor, roughness: 0.86 });
+      const skinMat = new THREE.MeshStandardMaterial({ color: skinColor, roughness: isBoss ? 0.35 : 0.68, metalness: isBoss ? 0.55 : 0.08 });
+      const clothMat = new THREE.MeshStandardMaterial({ color: clothColor, roughness: 0.84 });
       const eyeMat = new THREE.MeshBasicMaterial({ color: eyeColor });
+
+      let legL, legR, armL, armR, torso, head;
 
       if (externalZombieTemplate && !isBoss) {
         const clone = externalZombieTemplate.clone(true);
         clone.scale.setScalar(isRunner ? 0.92 : (isBrute ? 1.48 : th.scale));
         g.add(clone);
       } else {
-        const legGeo = new THREE.CapsuleGeometry(isRunner ? 0.14 : 0.2, 0.56, 6, 10);
-        const legL = new THREE.Mesh(legGeo, clothMat); legL.position.set(-0.24, 0.46, 0); legL.castShadow = true;
-        const legR = legL.clone(); legR.position.x = 0.24;
-        const pelvis = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 10), clothMat); pelvis.scale.set(1.15, 0.65, 0.85); pelvis.position.y = 0.96;
-        const torso = new THREE.Mesh(new THREE.CapsuleGeometry(isRunner ? 0.33 : 0.48, 0.8, 8, 12), clothMat); torso.position.y = 1.56; torso.castShadow = true;
+        const legGeo = new THREE.CapsuleGeometry(isRunner ? 0.13 : 0.2, 0.58, 8, 12);
+        legL = new THREE.Mesh(legGeo, clothMat); legL.position.set(-0.24, 0.48, 0); legL.castShadow = true;
+        legR = legL.clone(); legR.position.x = 0.24;
+
+        const pelvis = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 10), clothMat);
+        pelvis.scale.set(1.15, 0.65, 0.85); pelvis.position.y = 0.96;
+
+        torso = new THREE.Mesh(new THREE.CapsuleGeometry(isRunner ? 0.31 : 0.49, 0.82, 10, 14), clothMat);
+        torso.position.y = 1.56; torso.castShadow = true;
+
         const shoulderL = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 10), skinMat); shoulderL.position.set(-0.62, 1.98, 0.04);
         const shoulderR = shoulderL.clone(); shoulderR.position.x = 0.62;
-        const armGeo = new THREE.CapsuleGeometry(0.14, 0.64, 6, 10);
-        const armL = new THREE.Mesh(armGeo, skinMat); armL.position.set(-0.74, 1.84, 0.36); armL.rotation.x = -Math.PI / 2.5; armL.castShadow = true;
-        const armR = armL.clone(); armR.position.x = 0.74;
+
+        const armGeo = new THREE.CapsuleGeometry(0.13, 0.66, 8, 12);
+        armL = new THREE.Mesh(armGeo, skinMat); armL.position.set(-0.74, 1.84, 0.38); armL.rotation.x = -Math.PI / 2.35; armL.castShadow = true;
+        armR = armL.clone(); armR.position.x = 0.74;
+
         const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.21, 0.28, 10), skinMat); neck.position.y = 2.18;
-        const head = new THREE.Mesh(new THREE.SphereGeometry(0.39, 14, 12), skinMat); head.scale.set(0.92, 1.12, 1.04); head.position.y = 2.56; head.castShadow = true;
-        const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.065, 8, 8), eyeMat); eyeL.position.set(-0.14, 2.6, 0.35);
+        head = new THREE.Mesh(new THREE.SphereGeometry(0.39, 16, 14), skinMat);
+        head.scale.set(0.92, 1.12, 1.04); head.position.y = 2.56; head.castShadow = true;
+
+        const jaw = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.16, 0.32), skinMat);
+        jaw.position.set(0, 2.34, 0.12);
+
+        const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.068, 8, 8), eyeMat); eyeL.position.set(-0.14, 2.6, 0.35);
         const eyeR = eyeL.clone(); eyeR.position.x = 0.14;
-        g.add(legL, legR, pelvis, torso, shoulderL, shoulderR, armL, armR, neck, head, eyeL, eyeR);
+        g.add(legL, legR, pelvis, torso, shoulderL, shoulderR, armL, armR, neck, head, jaw, eyeL, eyeR);
 
         if (isBoss) {
-          const armorRing = new THREE.Mesh(new THREE.TorusGeometry(0.92, 0.15, 10, 24), new THREE.MeshStandardMaterial({ color: 0xd500f9, emissive: 0x6a1b9a, emissiveIntensity: 1.1, metalness: 0.75, roughness: 0.25 }));
+          const armorRing = new THREE.Mesh(new THREE.TorusGeometry(0.92, 0.15, 10, 24), new THREE.MeshStandardMaterial({ color: 0xd500f9, emissive: 0x6a1b9a, emissiveIntensity: 1.2, metalness: 0.75, roughness: 0.25 }));
           armorRing.rotation.x = Math.PI / 2; armorRing.position.y = 2.05;
           const crown = new THREE.Mesh(new THREE.ConeGeometry(0.6, 1.2, 7), new THREE.MeshStandardMaterial({ color: 0xffab00, emissive: 0xff6d00, emissiveIntensity: 1.0 }));
           crown.position.y = 3.45; g.add(armorRing, crown);
           g.scale.setScalar(world === 2 ? 3.1 : 2.65);
-        } else if (isRunner) g.scale.set(0.84, 1.06, 0.84);
-        else if (isBrute) g.scale.set(1.52, 1.18, 1.42);
+        } else if (isRunner) g.scale.set(0.76, 1.08, 0.76);
+        else if (isBrute) g.scale.set(1.62, 1.22, 1.5);
         else g.scale.setScalar(th.scale);
       }
 
       const hitBox = new THREE.Mesh(new THREE.BoxGeometry(1.7, 3.1, 1.5), new THREE.MeshBasicMaterial({ visible: false }));
       hitBox.position.y = 1.55; g.add(hitBox);
-      return { g, hitBox };
+      return { g, hitBox, parts: { legL, legR, armL, armR, torso, head } };
+    }
+
+    function animateZombie(z, time, speedFactor = 1) {
+      const p = z.parts;
+      if (!p || !p.legL) return;
+      const freq = z.archetype === 'runner' ? 11.5 : (z.archetype === 'brute' ? 4.4 : 6.8);
+      const amp = z.archetype === 'brute' ? 0.36 : 0.56;
+      const s = Math.sin(time * freq * speedFactor);
+      p.legL.rotation.x = s * amp;
+      p.legR.rotation.x = -s * amp;
+      p.armL.rotation.x = -Math.PI / 2.35 + Math.cos(time * freq * speedFactor) * 0.22;
+      p.armR.rotation.x = -Math.PI / 2.35 - Math.cos(time * freq * speedFactor) * 0.22;
+      if (p.torso) {
+        p.torso.rotation.z = s * (z.archetype === 'brute' ? 0.08 : 0.14);
+        p.torso.rotation.x = z.archetype === 'runner' ? 0.24 : 0.1;
+      }
+      if (p.head) {
+        p.head.rotation.z = -s * 0.18;
+        p.head.rotation.x = 0.12 + Math.abs(s) * 0.08;
+      }
     }
 
     function spawnZombieAt(x, z, archetype = 'normal') {
       const th = STAGE_THEMES[stage - 1];
-      const { g, hitBox } = createZombieMesh(th, archetype);
+      const { g, hitBox, parts } = createZombieMesh(th, archetype);
       g.position.set(x, 0, z); resolveCollisions(g.position, 1.1); scene.add(g);
       let hpVal0 = 75 + (stage - 1) * 38, speed = 3.1 + (stage - 1) * 0.45, dmg = 7 + (stage - 1) * 1.5;
       if (world === 2) {
-        if (archetype === 'runner') { hpVal0 = 95 + stage * 16; speed = 8.4 + stage * 0.25; dmg = 4.5; }
-        else if (archetype === 'brute') { hpVal0 = 360 + stage * 45; speed = 2.05; dmg = 24; }
+        if (archetype === 'runner') { hpVal0 = 90 + stage * 14; speed = 8.6 + stage * 0.25; dmg = 4.2; }
+        else if (archetype === 'brute') { hpVal0 = 380 + stage * 45; speed = 2.0; dmg = 25; }
         else { hpVal0 *= 1.45; speed *= 1.18; dmg *= 1.3; }
       }
-      zombies.push({ mesh: g, hitBox, archetype, hp: hpVal0, speed, dmg, atkCd: 0 });
+      zombies.push({ mesh: g, hitBox, parts, archetype, hp: hpVal0, speed, dmg, atkCd: 0, phase: Math.random() * 10 });
     }
 
     function spawnZombie() {
@@ -853,10 +1077,10 @@
 
     function spawnBoss() {
       const th = STAGE_THEMES[MAX_STAGE - 1];
-      const { g, hitBox } = createZombieMesh(th, 'boss');
+      const { g, hitBox, parts } = createZombieMesh(th, 'boss');
       g.position.set(0, 0, -40); scene.add(g);
       const maxHp = world === 2 ? 3400 : 1850;
-      boss = { mesh: g, hitBox, hp: maxHp, maxHp, speed: world === 2 ? 4.4 : 3.4, dmg: world === 2 ? 24 : 15, atkCd: 0 };
+      boss = { mesh: g, hitBox, parts, archetype: 'boss', hp: maxHp, maxHp, speed: world === 2 ? 4.4 : 3.4, dmg: world === 2 ? 24 : 15, atkCd: 0, phase: 0 };
       playNaturalZombieSound('boss'); updateHUD();
       toast(world === 2 ? '🛡️ ظهر حارس القريتين المدرّع!' : '👹 ظهر البوس النهائي!');
     }
@@ -904,7 +1128,7 @@
     let panId = null, lastX = 0, lastY = 0, mouseDown = false;
     canvas.addEventListener('touchstart', e => {
       e.preventDefault(); unlockAudio();
-      if (shopModal.classList.contains('open') || pauseModal.classList.contains('open') || gameOver || victory) return;
+      if (shopModal.classList.contains('open') || pauseModal.classList.contains('open') || leaderModal.classList.contains('open') || nickModal.classList.contains('open') || gameOver || victory) return;
       for (const t of e.changedTouches) if (t.identifier !== joyId && panId === null) { panId = t.identifier; lastX = t.clientX; lastY = t.clientY; }
     }, { passive: false });
     canvas.addEventListener('touchmove', e => {
@@ -953,6 +1177,7 @@
 
     const keys = {};
     window.addEventListener('keydown', e => {
+      if (nickModal.classList.contains('open')) return;
       keys[e.code] = true;
       if (e.code === 'Space') { e.preventDefault(); jump(); }
       if (e.code === 'KeyX') { e.preventDefault(); climbSpot(); }
@@ -1021,7 +1246,7 @@
       zombies.forEach(z => scene.remove(z.mesh)); zombies.length = 0;
       if (boss) { scene.remove(boss.mesh); boss = null; }
       buildWorld(2); playerPos.set(0, 2.0, 26); velY = 0; isGrounded = true; startStage(1);
-      toast('🌑 دخلت عالم القريتين الليلي! انتبه من السريع والقوي');
+      toast('🌑 دخلت العالم الثاني الليلي! انتبه من السريع والعريض');
     }
 
     function reviveWithCoins() {
@@ -1036,14 +1261,14 @@
         }
       });
       endModal.classList.remove('open'); updateHUD();
-      toast('💚 تم إحياؤك مقابل 25 عملة!');
+      toast(`💚 تم إحياؤك مقابل ${REVIVE_COST} عملة!`);
     }
 
     function fullRestart() {
       zombies.forEach(z => scene.remove(z.mesh)); zombies.length = 0;
       if (boss) { scene.remove(boss.mesh); boss = null; }
       world = 1; stage = 1; hp = 100; coins = 0; grenades = 1; unlocked = ['pistol']; weaponId = 'pistol';
-      gameOver = false; victory = false; isPaused = false; velY = 0; regenTimer = 0; bossMinionsSpawned = false;
+      gameOver = false; victory = false; isPaused = false; winRecorded = false; velY = 0; regenTimer = 0; bossMinionsSpawned = false;
       buildWorld(1); playerPos.set(0, 2.0, 26); yaw = 0; pitch = 0;
       reviveBtn.style.display = '';
       endModal.classList.remove('open'); pauseModal.classList.remove('open'); startStage(1);
@@ -1057,6 +1282,7 @@
     function loop(now) {
       requestAnimationFrame(loop);
       const dt = Math.min((now - prev) / 1000, 0.05); prev = now;
+      const tSec = now * 0.001;
 
       if (portalGroup && portalActive) {
         portalGroup.rotation.z += dt * 1.1;
@@ -1124,7 +1350,9 @@
             if (dist > 2.2) {
               z.mesh.position.x += toP.x * z.speed * dt; z.mesh.position.z += toP.z * z.speed * dt;
               resolveCollisions(z.mesh.position, 1.05);
+              animateZombie(z, tSec + z.phase, 1.0);
             } else {
+              animateZombie(z, tSec + z.phase, 1.6);
               z.atkCd -= dt;
               if (z.atkCd <= 0) { hp -= z.dmg; z.atkCd = z.archetype === 'brute' ? 1.35 : 0.85; flashScreen('radial-gradient(circle, transparent 45%, rgba(220,20,60,0.5) 100%)', 140); updateHUD(); }
             }
@@ -1140,7 +1368,9 @@
             if (dist > 5.2) {
               boss.mesh.position.x += toP.x * boss.speed * dt; boss.mesh.position.z += toP.z * boss.speed * dt;
               resolveCollisions(boss.mesh.position, 2.4);
+              animateZombie(boss, tSec, 0.75);
             } else {
+              animateZombie(boss, tSec, 1.3);
               boss.atkCd -= dt;
               if (boss.atkCd <= 0) { hp -= boss.dmg; boss.atkCd = world === 2 ? 0.85 : 1.05; flashScreen('rgba(220,20,60,0.55)', 160); updateHUD(); }
             }
@@ -1153,11 +1383,11 @@
           document.getElementById('end-title').textContent = 'سقطت في المرحلة ' + stage;
           if (coins >= REVIVE_COST) {
             reviveBtn.disabled = false;
-            reviveBtn.textContent = `💚 إحياء مقابل 25 عملة (معك ${coins})`;
-            document.getElementById('end-desc').textContent = 'تقدر ترجع للحياة بـ 25 عملة أو تعيد من البداية.';
+            reviveBtn.textContent = `💚 إحياء مقابل ${REVIVE_COST} عملة (معك ${coins})`;
+            document.getElementById('end-desc').textContent = `تقدر ترجع للحياة بـ ${REVIVE_COST} عملة أو تعيد من البداية.`;
           } else {
             reviveBtn.disabled = true;
-            reviveBtn.textContent = `تحتاج 25 عملة للإحياء (معك ${coins})`;
+            reviveBtn.textContent = `تحتاج ${REVIVE_COST} عملة للإحياء (معك ${coins})`;
             document.getElementById('end-desc').textContent = 'عملاتك ما تكفي للإحياء — انتهت الجولة.';
           }
           endModal.classList.add('open');
@@ -1167,8 +1397,9 @@
           if (stage < MAX_STAGE) { startStage(stage + 1); }
           else {
             victory = true;
+            if (!winRecorded) { winRecorded = true; syncLeaderboardWin(true); }
             document.getElementById('end-title').textContent = 'عدي يبارك لك على الفوز';
-            document.getElementById('end-desc').textContent = world === 2 ? 'أنهيت القرية وعالم القريتين الليلي وحارسها المدرّع بنجاح.' : 'أنهيت المراحل الـ 10 وهزمت البوس النهائي.';
+            document.getElementById('end-desc').textContent = world === 2 ? 'أنهيت القرية والعالم الثاني الليلي وحارسها المدرّع بنجاح.' : 'أنهيت المراحل الـ 10 وهزمت البوس النهائي.';
             reviveBtn.style.display = 'none';
             endModal.classList.add('open');
           }
@@ -1213,10 +1444,11 @@
       renderer.setSize(window.innerWidth, window.innerHeight);
     });
 
-    updatePlayerCounter();
+    initFirebasePresence();
     buildWorld(1);
     playerPos.set(0, 2.0, 26);
     startStage(1);
+    setupNicknameGate();
     requestAnimationFrame(loop);
   </script>
 </body>
